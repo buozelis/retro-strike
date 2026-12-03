@@ -1,6 +1,6 @@
 import { MAX_PLAYERS, type SnapshotPlayer } from "@rs/shared";
 import { describe, expect, it } from "vitest";
-import { scoreboardBottom, sortScoreboard } from "../src/ui/scoreboard";
+import { SCOREBOARD_ROWS, scoreboardBottom, scoreboardRows, sortScoreboard, withScores } from "../src/ui/scoreboard";
 
 const p = (id: number, kills: number, deaths: number): SnapshotPlayer => ({
   id,
@@ -30,6 +30,21 @@ describe("sortScoreboard", () => {
   });
 
   it("fits a full server above the HUD text", () => {
-    expect(scoreboardBottom(MAX_PLAYERS)).toBeLessThanOrEqual(160);
+    const rows = scoreboardRows(Array.from({ length: MAX_PLAYERS }, (_, i) => p(i + 1, i, 0)), 1);
+    expect(rows).toHaveLength(SCOREBOARD_ROWS);
+    expect(scoreboardBottom(rows.length)).toBeLessThanOrEqual(160);
+  });
+
+  it("keeps the local player visible on the last row with their rank", () => {
+    const players = Array.from({ length: 40 }, (_, i) => p(i + 1, 100 - i, 0));
+    const rows = scoreboardRows(players, 30);
+    expect(rows[SCOREBOARD_ROWS - 1]).toEqual({ id: 30, kills: 71, deaths: 0, rank: 30 });
+    expect(scoreboardRows(players, 3)[2]!.id).toBe(3);
+  });
+
+  it("takes others' kills from the Scores message, own from the snapshot", () => {
+    const scores = new Map([[1, { id: 1, kills: 9, deaths: 9 }], [2, { id: 2, kills: 4, deaths: 1 }]]);
+    const merged = withScores([p(1, 10, 2), p(2, 0, 0), p(3, 0, 0)], scores, 1);
+    expect(merged.map((x) => [x.kills, x.deaths])).toEqual([[10, 2], [4, 1], [0, 0]]);
   });
 });

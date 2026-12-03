@@ -1,16 +1,13 @@
 import { MAX_INPUTS_PER_MESSAGE, NAME_MAX_LENGTH } from "../constants";
+import { readScores, readSnapshot } from "./snapshot";
 import { MAX_SHOP_ITEM } from "../sim/weapons";
-import { DropKind, EventKind, MonsterKind, type MatchEvent, type PlayerInput } from "../sim/state";
+import type { PlayerInput } from "../sim/state";
 import {
   MsgType,
   RejectReason,
   type ClientMessage,
   type RosterEntry,
   type ServerMessage,
-  type SnapshotDrop,
-  type SnapshotGrenade,
-  type SnapshotMonster,
-  type SnapshotPlayer,
 } from "./messages";
 import { createReader, expectEnd, ProtocolError, readF32, readStr, readU16, readU32, readU8, type Reader } from "./reader";
 import { resetWriter, writeF32, writeStr, writeU16, writeU32, writeU8, type Writer } from "./writer";
@@ -150,54 +147,7 @@ export function encodeShutdown(w: Writer): void {
   writeU8(w, MsgType.Shutdown);
 }
 
-const EVENT_KINDS = new Set<number>(Object.values(EventKind));
 const REJECT_REASONS = new Set<number>(Object.values(RejectReason));
-
-function readSnapshotPlayer(r: Reader): SnapshotPlayer {
-  const id = readU16(r);
-  const x = readF32(r);
-  const y = readF32(r);
-  const yaw = readF32(r);
-  const health = readU8(r);
-  const flags = readU8(r);
-  const ammo = readU8(r);
-  const kills = readU16(r);
-  const deaths = readU16(r);
-  const money = readU16(r);
-  const weapon = readU8(r);
-  const armor = readU8(r);
-  const grenades = readU8(r);
-  const streak = readU8(r);
-  return {
-    id, x, y, yaw, health, alive: (flags & 1) !== 0, reloading: (flags & 2) !== 0,
-    ammo, kills, deaths, money, weapon, armor, grenades,
-    protected: (flags & 4) !== 0, damageBoost: (flags & 8) !== 0, speedBoost: (flags & 16) !== 0, streak,
-  };
-}
-
-function readKind(r: Reader, max: number): number {
-  const kind = readU8(r);
-  if (kind > max) throw new ProtocolError("unknown entity kind");
-  return kind;
-}
-
-function readMonster(r: Reader): SnapshotMonster {
-  const id = readU16(r);
-  const kind = readKind(r, MonsterKind.Vinted) as MonsterKind;
-  return { id, kind, x: readU16(r) / 256, y: readU16(r) / 256, health: readU8(r) };
-}
-
-function readDrop(r: Reader): SnapshotDrop {
-  return { id: readU16(r), kind: readKind(r, DropKind.Gift) as DropKind, x: readU16(r) / 256, y: readU16(r) / 256 };
-}
-
-const readGrenade = (r: Reader): SnapshotGrenade => ({ id: readU16(r), x: readU16(r) / 256, y: readU16(r) / 256 });
-
-function readEvent(r: Reader): MatchEvent {
-  const kind = readU8(r);
-  if (!EVENT_KINDS.has(kind)) throw new ProtocolError("unknown event kind");
-  return { kind: kind as EventKind, a: readU16(r), b: readU16(r), value: readU8(r) };
-}
 
 export function decodeServerMessage(bytes: Uint8Array): ServerMessage {
   const r = createReader(bytes);
@@ -220,30 +170,12 @@ export function decodeServerMessage(bytes: Uint8Array): ServerMessage {
       msg = { type, players };
       break;
     }
-    case MsgType.Snapshot: {
-      const tick = readU32(r);
-      const ackInputSeq = readU32(r);
-      const rttMs = readU16(r);
-      const players: SnapshotPlayer[] = [];
-      const playerCount = readU8(r);
-      for (let i = 0; i < playerCount; i++) players.push(readSnapshotPlayer(r));
-      const monsters: SnapshotMonster[] = [];
-      const monsterCount = readU8(r);
-      for (let i = 0; i < monsterCount; i++) monsters.push(readMonster(r));
-      const drops: SnapshotDrop[] = [];
-      const dropCount = readU8(r);
-      for (let i = 0; i < dropCount; i++) drops.push(readDrop(r));
-      const armorMask = readU16(r);
-      const powerupMask = readU8(r);
-      const grenades: SnapshotGrenade[] = [];
-      const grenadeCount = readU8(r);
-      for (let i = 0; i < grenadeCount; i++) grenades.push(readGrenade(r));
-      const events: MatchEvent[] = [];
-      const eventCount = readU8(r);
-      for (let i = 0; i < eventCount; i++) events.push(readEvent(r));
-      msg = { type, tick, ackInputSeq, rttMs, players, monsters, drops, armorMask, powerupMask, grenades, events };
+    case MsgType.Snapshot:
+      msg = readSnapshot(r);
       break;
-    }
+    case MsgType.Scores:
+      msg = { type, scores: readScores(r) };
+      break;
     case MsgType.Ping:
       msg = { type, pingId: readU16(r) };
       break;

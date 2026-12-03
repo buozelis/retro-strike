@@ -1,8 +1,9 @@
 <!--
 Sync Impact Report
-- Version change: 1.2.0 → 1.3.0 (MINOR: Netcode Baseline loosened by amendment)
-- Netcode Baseline: maximum players 8 → 16; downstream budget 16 → 32 KB/s per client;
-  thrown projectiles (grenades) allowed, capped at 16 live at once
+- Version change: 1.3.0 → 1.4.0 (MINOR: Netcode Baseline loosened by amendment)
+- Netcode Baseline: maximum players 16 → 64; snapshots become per-recipient (compact records for
+  other players, full record for the recipient, at most 24 events chosen by relevance); scores
+  travel in a separate once-a-second message. Budget unchanged (≤ 32 KB/s per client).
 - Constitution Check item 3 updated
 - Added/removed sections: none
 - Deferred TODOs: none
@@ -156,13 +157,15 @@ effort go into feel, performance, and netcode.
 Project-wide defaults. Feature specs MAY tighten these but MUST NOT loosen them without an
 amendment.
 
-- Match model: one global match per server process, maximum 16 players. Extra joiners receive a
+- Match model: one global match per server process, maximum 64 players. Extra joiners receive a
   "server full" message. At most 16 monsters, 32 ground pickups, and 16 thrown projectiles (grenades) exist at once; they count
   toward the snapshot bandwidth budget below.
 - Simulation tick: 30 Hz. Server snapshots: 20 Hz. Remote-entity interpolation delay: 100 ms.
 - Lag-compensation rewind cap: 200 ms.
-- Snapshots are full-state (no delta compression or interest management at 16 players), binary
-  encoded into reused buffers. Downstream budget: ≤ 32 KB/s per client; upstream ≤ 4 KB/s.
+- Snapshots are full-state for the world but per-recipient for players: other players get a
+  compact record (position, yaw, flags), the recipient a full one; events are filtered to those
+  the recipient needs (broadcast, own, nearby shots), at most 24. No delta compression. Binary
+  encoded into reused buffers. Everyone's kills/deaths go out in a once-a-second Scores message. Downstream budget: ≤ 32 KB/s per client; upstream ≤ 4 KB/s.
 - A joining client receives a full snapshot first. A disconnected player is removed immediately;
   rejoining starts a new player with score reset (no reconnection grace for the internal demo).
 
@@ -237,7 +240,7 @@ Constitution Check checklist (copy into every plan, answer yes/no):
 
 1. All gameplay logic lives in `packages/shared` and reads no ambient state?
 2. Clients send only inputs; the server validates them and decides all outcomes?
-3. Netcode Baseline values respected (16 players, 30 Hz tick, 20 Hz snapshots, bandwidth)?
+3. Netcode Baseline values respected (64 players, 30 Hz tick, 20 Hz snapshots, bandwidth)?
 4. Expected frame-time and tick-time cost stated, with no per-frame allocations in hot paths?
 5. Tests planned for all shared simulation/protocol changes, including the replay test?
 6. Scope stays within free-for-all deathmatch (plus optional monsters and buy-menu economy)
@@ -245,4 +248,4 @@ Constitution Check checklist (copy into every plan, answer yes/no):
 7. Deployment rules kept (single port, `/healthz`, pings, one replica, `SIGTERM`)?
 8. Security limits and structured logging covered for any new message types?
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
+**Version**: 1.4.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03

@@ -2,7 +2,7 @@ export const TICK_RATE = 30;
 export const TICK_SECONDS = 1 / TICK_RATE;
 export const TICK_MS = 1000 / TICK_RATE;
 
-export const MAX_PLAYERS = 16;
+export const MAX_PLAYERS = 64;
 export const NAME_MAX_LENGTH = 16;
 
 export const PLAYER_RADIUS = 0.25;
@@ -68,6 +68,12 @@ export const GRENADE_THROW_COOLDOWN_TICKS = 15;
 export const GRENADE_BLAST_RADIUS = 3.5;
 export const GRENADE_MAX_DAMAGE = 100;
 export const ARMOR_REFILL_PRICE = 150;
+
+/** Per-recipient snapshot event cap; broadcast and own events first, then nearby shots. */
+export const MAX_SNAPSHOT_EVENTS = 24;
+export const SHOT_HEARING_RANGE = 20;
+/** Kills/deaths of everyone go out once a second in the Scores message. */
+export const SCORES_INTERVAL_TICKS = 30;
 
 /** Damage is ignored for 2 s after spawning; firing ends it early. */
 export const SPAWN_PROTECTION_TICKS = 60;

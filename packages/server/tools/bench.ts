@@ -1,5 +1,5 @@
 /**
- * Server tick benchmark: a real server with MAX_PLAYERS (16) socket clients that move and fire every tick.
+ * Server tick benchmark: a real server with MAX_PLAYERS (64) socket clients that move and fire every tick.
  * Reports p95 tick time (target ≤ 8.3 ms, half the 16.6 ms frame budget).
  *   npm run bench:server -- [seconds]
  */

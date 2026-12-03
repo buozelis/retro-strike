@@ -103,7 +103,7 @@ function run(log?: InputLog): RunResult {
       else if (e.kind === EventKind.Streak) streaks++;
       else if (e.kind === EventKind.Powerup) powerups++;
     }
-    encodeSnapshot(w, state.tick, 0, 0, state.players, state.monsters, state.drops, state.armorPickups, state.powerups, state.grenades, state.events);
+    encodeSnapshot(w, state.tick, 0, 0, 1, state.players, state.monsters, state.drops, state.armorPickups, state.powerups, state.grenades, state.events);
     hashes.push(fnv1a(writtenBytes(w)));
   }
   return { hashes, kills, monsterKills, pickups, buys, explosions, headshots, streaks, powerups, log: recorded };

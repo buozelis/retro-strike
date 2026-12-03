@@ -39,7 +39,7 @@ import {
   showJoinScreen,
   showMessage,
 } from "./ui/join-screen";
-import { drawScoreboard } from "./ui/scoreboard";
+import { drawScoreboard, withScores } from "./ui/scoreboard";
 import { drawShop } from "./ui/shop";
 import { setupSettings } from "./ui/settings";
 import { drawTip, tipFor } from "./ui/tips";
@@ -251,7 +251,7 @@ function frame(now: number): void {
       drawMinimap(renderer, ARENA, camera.x, camera.y, camera.yaw, monsters, monsterCount, drops, s.armorMask, grenades, grenadeCount, explosions, t, s.powerupMask);
     }
     if (shopShown && s.self) drawShop(renderer, s.self);
-    if (controls.keys.has("Tab")) drawScoreboard(renderer, s.players, s.names, s.localId);
+    if (controls.keys.has("Tab")) drawScoreboard(renderer, withScores(s.players, s.scores, s.localId), s.names, s.localId);
     dev.setPing(s.rttMs);
   } else {
     const spawn = ARENA.spawns[0];

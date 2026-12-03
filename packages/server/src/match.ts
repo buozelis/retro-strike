@@ -6,6 +6,7 @@ import {
   decodeClientMessage,
   encodeReject,
   encodeRoster,
+  encodeScores,
   encodeShutdown,
   encodeSnapshot,
   encodeWelcome,
@@ -17,6 +18,7 @@ import {
   sanitizeName,
   encodePing,
   step,
+  SCORES_INTERVAL_TICKS,
   TICK_RATE,
   writtenBytes,
   type ClientMessage,
@@ -177,12 +179,17 @@ export function createMatchServer(log: Logger, seed: number, helloTimeoutMs = HE
       recordHistory(history, state);
 
       const sendPing = state.tick % PING_INTERVAL_TICKS === 0;
+      const sendScores = state.tick % SCORES_INTERVAL_TICKS === 0;
       const now = performance.now();
       for (const conn of connections) {
         if (conn.playerId === null) continue;
         const player = state.players.find((p) => p.id === conn.playerId);
-        encodeSnapshot(writer, state.tick, player?.lastInputSeq ?? 0, Math.round(conn.rttMs), state.players, state.monsters, state.drops, state.armorPickups, state.powerups, state.grenades, state.events);
+        encodeSnapshot(writer, state.tick, player?.lastInputSeq ?? 0, Math.round(conn.rttMs), conn.playerId, state.players, state.monsters, state.drops, state.armorPickups, state.powerups, state.grenades, state.events);
         send(conn, writer);
+        if (sendScores) {
+          encodeScores(writer, state.players);
+          send(conn, writer);
+        }
         if (sendPing) {
           encodePing(writer, startPing(conn, now));
           send(conn, writer);

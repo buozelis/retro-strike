@@ -10,6 +10,7 @@ export const MsgType = {
   Snapshot: 0x84,
   Ping: 0x85,
   Shutdown: 0x86,
+  Scores: 0x87,
 } as const;
 
 export const RejectReason = {
@@ -55,6 +56,10 @@ export interface RosterMsg {
   type: typeof MsgType.Roster;
   players: RosterEntry[];
 }
+/**
+ * Other players' records carry only id, position, yaw and flags; private fields (health, ammo,
+ * kills, deaths, money, weapon, armor, grenades, streak) are 0 except in the recipient's own record.
+ */
 export interface SnapshotPlayer {
   id: number;
   x: number;
@@ -116,4 +121,13 @@ export interface PingMsg {
 export interface ShutdownMsg {
   type: typeof MsgType.Shutdown;
 }
-export type ServerMessage = WelcomeMsg | RejectMsg | RosterMsg | SnapshotMsg | PingMsg | ShutdownMsg;
+export interface ScoreEntry {
+  id: number;
+  kills: number;
+  deaths: number;
+}
+export interface ScoresMsg {
+  type: typeof MsgType.Scores;
+  scores: ScoreEntry[];
+}
+export type ServerMessage = WelcomeMsg | RejectMsg | RosterMsg | SnapshotMsg | PingMsg | ShutdownMsg | ScoresMsg;

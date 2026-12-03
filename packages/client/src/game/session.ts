@@ -8,6 +8,7 @@ import {
   type PlayerInput,
   type ServerMessage,
   type SnapshotMsg,
+  type ScoreEntry,
   type SnapshotPlayer,
 } from "@rs/shared";
 import { createSnapshotBuffer, pushSnapshot, type SnapshotBuffer } from "../net/interpolation";
@@ -28,6 +29,8 @@ export interface Session {
   prediction: Prediction;
   snapshots: SnapshotBuffer;
   names: Map<number, string>;
+  /** Everyone's kills and deaths from the latest Scores message. */
+  scores: Map<number, ScoreEntry>;
   /** Latest snapshot's tick and players. */
   tick: number;
   players: SnapshotPlayer[];
@@ -51,6 +54,7 @@ export function startSession(name: string, events: SessionEvents): Session {
     prediction: createPrediction(ARENA),
     snapshots: createSnapshotBuffer(),
     names: new Map(),
+    scores: new Map(),
     tick: 0,
     players: [],
     self: null,
@@ -83,6 +87,10 @@ export function startSession(name: string, events: SessionEvents): Session {
       case MsgType.Ping:
         encodePong(writer, msg.pingId);
         session.socket.send(writer);
+        break;
+      case MsgType.Scores:
+        session.scores.clear();
+        for (const e of msg.scores) session.scores.set(e.id, e);
         break;
       case MsgType.Shutdown:
         break;

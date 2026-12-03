@@ -3,12 +3,12 @@
 A browser multiplayer shooter: Counter-Strike gameplay with a Doom 95 look.
 Play it at <https://game--retro-strike.playground.vinted.dev>.
 
-This page sums up all six spec folders. Each folder is one feature, built in order with
+This page sums up all seven spec folders. Each folder is one feature, built in order with
 GitHub Spec Kit (spec → plan → tasks → implement). Open a folder only when you need the detail.
 
 ## The game today
 
-- **Up to 16 players** on one map; deathmatch, everyone against everyone.
+- **Up to 64 players** on one map; deathmatch, everyone against everyone.
 - **Controls:** WASD to move, mouse to aim, click to shoot, R to reload, B for the shop,
   1–7 to buy, G to throw a grenade, M for the minimap, Tab for the scoreboard, H to show or hide tips.
 - **Spawn:** 100 health, 100 armor, a rifle, 2 seconds of spawn protection.
@@ -28,6 +28,7 @@ GitHub Spec Kit (spec → plan → tasks → implement). Open a folder only when
 | 004 | `004-capacity-grenades-shop` | 16 players, grenades, more shop items (sniper, armor refill), tips bar ("press B to shop") |
 | 005 | `005-vinted-gift` | Rare Vinted-logo monster; killing it drops a gift with a random free shop item |
 | 006 | `006-streaks-headshots-powerups` | Kill streaks and shutdown bounty, headshots, spawn protection, double-damage and speed power-ups |
+| 007 | `007-64-players` | 64 players: smaller per-player network updates, a separate scores message, top-16 scoreboard |
 
 ## Feature details
 
@@ -71,25 +72,34 @@ GitHub Spec Kit (spec → plan → tasks → implement). Open a folder only when
 - Power-ups: DOUBLE DAMAGE (purple skull) and SPEED (lightning bolt), two of each on the map. Each lasts 10 s
   and comes back 30 s after pickup.
 
+### 007: 64 players
+- The player cap went from 16 to 64; the 65th player gets "server full".
+- To stay within bandwidth, each player gets full details only about themselves; everyone else
+  is a compact 8-byte entry (position, facing, status).
+- Events are filtered per player (kills, announcements, your own hits, nearby gunshots), at most 24 per update.
+- Kills and deaths for the scoreboard arrive once a second. The scoreboard shows the top 16
+  plus your own rank.
+- Server tick p95 is 1.6 ms with 64 players (the budget is 8.3 ms).
+
 ## How it works (tech)
 
 - **Code:** TypeScript monorepo with three packages: `shared` (game rules and network protocol),
   `server` (Node.js), `client` (browser, no game engine).
 - **Graphics:** a hand-written raycaster like Doom 95: 320×200 resolution, a 256-colour palette,
   sprites drawn in code. All art is original (see `ASSETS.md`).
-- **Real time:** WebSockets with a compact binary protocol (currently v6), 30 updates per second.
+- **Real time:** WebSockets with a compact binary protocol (currently v7), 30 updates per second.
 - **Fair play:** the server decides everything (moves, hits, money). Clients only send inputs.
 - **Hiding lag:** your own movement is predicted locally, other players are smoothed, and hits are
   checked against what the shooter saw on screen.
 - **Same rules everywhere:** the client and server run identical game code, with seeded random numbers.
-- **Limits:** each player receives at most 32 KB/s. Server tick p95 is about 0.7 ms with 16 players
+- **Limits:** each player receives at most 32 KB/s. Server tick p95 is about 1.6 ms with 64 players
   (the budget is 8.3 ms). Client frames are well under the 60 FPS budget.
 - **Tests:** 208 automated tests, including a replay test that runs a whole match twice and
   checks the results are identical.
 
 ## Project rules (constitution)
 
-`.specify/memory/constitution.md`, currently version 1.3.0. In short:
+`.specify/memory/constitution.md`, currently version 1.4.0. In short:
 1. **Deterministic simulation:** the same inputs always give the same game.
 2. **Server-authoritative:** the server is the only source of truth.
 3. **60 FPS:** performance budgets for the client, the server and the network.

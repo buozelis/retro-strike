@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PLAYERS } from "../src/constants";
 import { ARENA } from "../src/map/arena";
 import { isSolidAt, parseMap, tileAt } from "../src/map/map";
 
@@ -59,8 +58,8 @@ describe("parseMap", () => {
 });
 
 describe("ARENA", () => {
-  it("has a spawn point per player, each on floor facing open floor and not next to another spawn", () => {
-    expect(ARENA.spawns.length).toBeGreaterThanOrEqual(MAX_PLAYERS);
+  it("has 16 spawn points (shared beyond 16 players), each on floor facing open floor and not next to another spawn", () => {
+    expect(ARENA.spawns.length).toBeGreaterThanOrEqual(16);
     for (const s of ARENA.spawns) {
       expect(isSolidAt(ARENA, s.x, s.y)).toBe(false);
       expect(isSolidAt(ARENA, s.x + Math.cos(s.yaw), s.y + Math.sin(s.yaw))).toBe(false);
