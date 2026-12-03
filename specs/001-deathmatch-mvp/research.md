@@ -27,6 +27,10 @@ All Technical Context unknowns resolved below. Format: Decision / Rationale / Al
 - **Risk control**: the constitution requires a prototype benchmark before committing; the first
   rendering task is a benchmark page (`?bench=1`) measuring p95 frame time. If p95 > 10 ms on the
   reference machine, revisit (lower floor-casting cost, or switch to WebGL).
+- **Benchmark result (2026-12-03)**: `?bench=1`, 60 s, 8 dummy sprites always in view, Chrome
+  headless on the dev MacBook (Apple silicon): **p50 0.30 ms, p95 0.40 ms** per frame (scene +
+  sprites + `putImageData`), 3,524 frames. Far below the 10 ms threshold, so the software
+  raycaster is confirmed.
 
 ## R3. Map format and collision
 
@@ -69,8 +73,10 @@ All Technical Context unknowns resolved below. Format: Decision / Rationale / Al
     → ≈ 230 bytes × 30 Hz ≈ 7 KB/s per client at 8 players (budget 16 KB/s).
   - Client→server input message every client tick (30 Hz) carrying the last 3 inputs
     (≈ 40 bytes → 1.2 KB/s, budget 4 KB/s).
-  - Server keeps a per-player input queue (max 6 entries); if no input for a tick, repeats the
-    last input once, then treats as idle.
+  - Server keeps a per-player input queue (max 6 entries) and applies every input exactly once:
+    one per tick, two per tick while more than 2 are queued (drains bursts after a delay
+    spike). No input is repeated or invented, so client prediction matches the server exactly.
+    (Changed during implementation from "repeat last input once", which caused corrections.)
   - Client prediction for the local player with reconciliation (rewind to server state at
     `ackInputSeq`, replay unacknowledged inputs); correction applied as a visual offset that
     decays over ~100 ms so it never "jumps".

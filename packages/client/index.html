@@ -52,6 +52,29 @@
         min-height: 1.5em;
         color: #e0a040;
       }
+      #pause {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: rgba(0, 0, 0, 0.6);
+        cursor: pointer;
+        font-size: 20px;
+      }
+      #pause label {
+        cursor: default;
+      }
+      #dev {
+        position: absolute;
+        top: 4px;
+        right: 8px;
+        font-size: 12px;
+        color: #80ff80;
+        pointer-events: none;
+      }
       .hidden {
         display: none !important;
       }
@@ -65,6 +88,16 @@
       <button type="submit">Play</button>
       <div id="message"></div>
     </form>
+    <div id="pause" class="hidden">
+      <div>CLICK TO PLAY</div>
+      <label id="sensitivity-label">
+        Mouse sensitivity
+        <input id="sensitivity" type="range" />
+        <span id="sensitivity-value"></span>
+      </label>
+      <div>WASD move · mouse aim · Esc menu</div>
+    </div>
+    <div id="dev" class="hidden"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

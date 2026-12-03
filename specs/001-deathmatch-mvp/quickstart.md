@@ -32,8 +32,15 @@ docker build -t retro-strike . && docker run -p 3000:3000 retro-strike
 
 ### Q1 — Hosting smoke test (FR-021, do this first)
 
-1. `npm run package` → produces `retro-strike.zip`.
-2. Playground web console → project → new app → upload zip (Dockerfile build). Port 3000.
+**Result 2026-12-03: PASS.** Deployed from public repo `github.com/buozelis/retro-strike`
+(branch `001-deathmatch-mvp`) via Playground MCP: project `retro-strike`, app `game`,
+URL https://game--retro-strike.playground.vinted.dev. `/healthz` 200; two `wss://` clients joined
+(ids 1 and 2, each saw 2 players), stayed connected through 70 s of player idle with ~30
+snapshots/s, last snapshot < 1 s old. Redeploy with MCP `deploy_app` after pushing.
+
+1. Push to the deployed branch, then `deploy_app` (or, for a private copy, `npm run package` →
+   `retro-strike.zip` and upload in the Playground web console).
+2. Playground app builds the Dockerfile. Port 3000.
 3. Open the app URL on two different machines, join with two names.
 4. Expected: both see each other move; leave both idle 60+ s; both still connected afterwards.
 5. `GET <app-url>/healthz` returns `200` with `"status":"ok"`.

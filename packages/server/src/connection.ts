@@ -1,13 +1,16 @@
 import { INPUT_QUEUE_MAX, type PlayerInput } from "@rs/shared";
 import type { WebSocket } from "ws";
 
+/** Queue length above which two inputs are applied per tick to drain a backlog. */
+const CATCH_UP_THRESHOLD = 2;
+
 export interface Connection {
   socket: WebSocket;
   playerId: number | null;
   queue: PlayerInput[];
   lastQueuedSeq: number;
-  lastInput: PlayerInput | null;
-  repeatsLeft: number;
+  /** Reused per tick to avoid allocating input arrays. */
+  tickInputs: PlayerInput[];
   rttMs: number;
   missedPongs: number;
   helloTimer: NodeJS.Timeout | null;
@@ -19,8 +22,7 @@ export function createConnection(socket: WebSocket): Connection {
     playerId: null,
     queue: [],
     lastQueuedSeq: 0,
-    lastInput: null,
-    repeatsLeft: 0,
+    tickInputs: [],
     rttMs: 0,
     missedPongs: 0,
     helloTimer: null,
@@ -39,19 +41,13 @@ export function queueInputs(conn: Connection, newestFirst: readonly PlayerInput[
 }
 
 /**
- * Input to apply this tick. When the queue is empty (late packet), the last input is
- * repeated once so movement does not stutter, then the player idles.
+ * Inputs to apply this tick, oldest first. Every input is applied exactly once so the
+ * client's prediction matches the server; a late burst is drained at two per tick.
  */
-export function takeInput(conn: Connection): PlayerInput | undefined {
-  const next = conn.queue.shift();
-  if (next) {
-    conn.lastInput = next;
-    conn.repeatsLeft = 1;
-    return next;
-  }
-  if (conn.lastInput && conn.repeatsLeft > 0) {
-    conn.repeatsLeft--;
-    return conn.lastInput;
-  }
-  return undefined;
+export function takeInputs(conn: Connection): PlayerInput[] {
+  const out = conn.tickInputs;
+  out.length = 0;
+  const count = conn.queue.length > CATCH_UP_THRESHOLD ? 2 : 1;
+  for (let i = 0; i < count && conn.queue.length > 0; i++) out.push(conn.queue.shift() as PlayerInput);
+  return out;
 }

@@ -85,7 +85,7 @@ smoke test (FR-021, quickstart Q1). Must finish before any user story.
 - [X] T033 Implement minimal client boot (name prompt → Hello → WASD input at 30 Hz → debug view from snapshots) in packages/client/src/main.ts
 - [X] T034 Create multi-stage Dockerfile (node:22-alpine; build stage `npm ci && npm run check && npm run build`; runtime stage prod deps + dist; `CMD node packages/server/dist/main.js`; `EXPOSE 3000`) in Dockerfile
 - [X] T035 Implement `npm run package` producing `retro-strike.zip` via `git archive HEAD` in scripts/package.sh
-- [ ] T036 Deploy zip to Playground (web console, port 3000, single replica) and run quickstart.md Q1: two machines connect, idle ≥ 60 s, `/healthz` 200; record result and app URL in specs/001-deathmatch-mvp/quickstart.md. STOP and amend constitution if WebSockets fail
+- [X] T036 Deploy zip to Playground (web console, port 3000, single replica) and run quickstart.md Q1: two machines connect, idle ≥ 60 s, `/healthz` 200; record result and app URL in specs/001-deathmatch-mvp/quickstart.md. STOP and amend constitution if WebSockets fail
 
 **Checkpoint**: Hosting verified; movement-only multiplayer works end to end
 
@@ -102,32 +102,32 @@ other move smoothly; walls block; closing a tab removes the player; 9th client s
 
 ### Tests for User Story 1
 
-- [ ] T037 [P] [US1] Write prediction/reconciliation tests (replay of unacked inputs, correction offset decays over ~100 ms, no correction when server agrees) in packages/client/test/prediction.test.ts
-- [ ] T038 [P] [US1] Write interpolation tests (render time = now − 100 ms, lerp between bracketing snapshots, yaw wrap-around, hold last when starved) in packages/client/test/interpolation.test.ts
-- [ ] T039 [P] [US1] Implement network emulator (delay, ±jitter, +200 ms spikes on 1% of messages, deterministic seed) in packages/server/test/support/net-emulator.ts
-- [ ] T040 [US1] Write netcode movement test under emulated 100 ms RTT: p95 local correction ≤ 0.25 units, no remote freeze > 250 ms (constitution Principle II) in packages/server/test/netcode.movement.test.ts
+- [X] T037 [P] [US1] Write prediction/reconciliation tests (replay of unacked inputs, correction offset decays over ~100 ms, no correction when server agrees) in packages/client/test/prediction.test.ts
+- [X] T038 [P] [US1] Write interpolation tests (render time = now − 100 ms, lerp between bracketing snapshots, yaw wrap-around, hold last when starved) in packages/client/test/interpolation.test.ts
+- [X] T039 [P] [US1] Implement network emulator (delay, ±jitter, +200 ms spikes on 1% of messages, deterministic seed) in packages/server/test/support/net-emulator.ts
+- [X] T040 [US1] Write netcode movement test under emulated 100 ms RTT: p95 local correction ≤ 0.25 units, no remote freeze > 250 ms (constitution Principle II) in packages/server/test/netcode.movement.test.ts
 
 ### Renderer (benchmark first, research.md R2)
 
-- [ ] T041 [P] [US1] Implement fixed 256-colour palette and 32-level distance shade tables in packages/client/src/render/palette.ts
-- [ ] T042 [P] [US1] Implement procedural 64×64 wall/floor/ceiling textures from the palette (≥ 3 wall types matching arena.ts ids) in packages/client/src/render/textures.ts
-- [ ] T043 [US1] Implement software raycaster: walls via shared raycast.ts, floor/ceiling casting, distance shading, into a reused 320×200 `Uint32Array` + per-column depth buffer, blit via `putImageData`, CSS `image-rendering: pixelated`, in packages/client/src/render/raycaster.ts
-- [ ] T044 [US1] Implement `?bench=1` page: 60 s scripted camera path with 8 dummy sprites, report p95 frame time on screen and console, in packages/client/src/bench.ts; run on reference machine and record numbers in specs/001-deathmatch-mvp/research.md (R2 risk control: revisit if p95 > 10 ms)
-- [ ] T045 [P] [US1] Create original 64×64 indexed player sprite in packages/client/public/sprites/player.png and list it in ASSETS.md
-- [ ] T046 [US1] Implement billboard sprite rendering with per-column depth test and per-player palette tint in packages/client/src/render/sprites.ts
-- [ ] T047 [P] [US1] Implement bitmap font renderer for HUD text and names (text only, never HTML) in packages/client/src/render/font.ts
+- [X] T041 [P] [US1] Implement fixed 256-colour palette and 32-level distance shade tables in packages/client/src/render/palette.ts
+- [X] T042 [P] [US1] Implement procedural 64×64 wall/floor/ceiling textures from the palette (≥ 3 wall types matching arena.ts ids) in packages/client/src/render/textures.ts
+- [X] T043 [US1] Implement software raycaster: walls via shared raycast.ts, floor/ceiling casting, distance shading, into a reused 320×200 `Uint32Array` + per-column depth buffer, blit via `putImageData`, CSS `image-rendering: pixelated`, in packages/client/src/render/raycaster.ts
+- [X] T044 [US1] Implement `?bench=1` page: 60 s scripted camera path with 8 dummy sprites, report p95 frame time on screen and console, in packages/client/src/bench.ts; run on reference machine and record numbers in specs/001-deathmatch-mvp/research.md (R2 risk control: revisit if p95 > 10 ms)
+- [X] T045 [P] [US1] Create original indexed player sprite as pixel art in code (24×40, palette indices, no image file) in packages/client/src/render/player-sprite.ts and list it in ASSETS.md
+- [X] T046 [US1] Implement billboard sprite rendering with per-column depth test and per-player palette tint in packages/client/src/render/sprites.ts
+- [X] T047 [P] [US1] Implement bitmap font renderer for HUD text and names (text only, never HTML) in packages/client/src/render/font.ts
 
 ### Input, netcode, UI
 
-- [ ] T048 [P] [US1] Implement controls: WASD, mouse yaw via Pointer Lock with "click to play" fallback, sensitivity multiplier, produce `PlayerInput` per client tick in packages/client/src/input/controls.ts
-- [ ] T049 [US1] Implement prediction + reconciliation using shared `applyMovement` and Snapshot `ackInputSeq` (data-model.md `PlayerState.lastInputSeq`) in packages/client/src/net/prediction.ts
-- [ ] T050 [US1] Implement snapshot buffer and 100 ms remote interpolation in packages/client/src/net/interpolation.ts
-- [ ] T051 [US1] Send Input messages with the last 3 inputs (newest first) per contracts/protocol.md in packages/client/src/net/socket.ts
-- [ ] T052 [P] [US1] Implement join screen (name field validated per data-model.md `PlayerState.name`, Play button, "server full" message on Reject(1), "invalid name" on Reject(3)) in packages/client/src/ui/join-screen.ts
-- [ ] T053 [P] [US1] Implement settings menu (Esc) with mouse sensitivity slider saved to localStorage in packages/client/src/ui/settings.ts
-- [ ] T054 [P] [US1] Implement dev overlay (FPS, p95 frame time, server tick time, ping), hidden in production builds, in packages/client/src/ui/dev-overlay.ts
-- [ ] T055 [US1] Replace debug view with raycaster + sprites in the frame loop (requestAnimationFrame render, fixed 30 Hz client tick for input/prediction, no per-frame allocations) in packages/client/src/main.ts
-- [ ] T056 [US1] Enforce `MAX_PLAYERS`: Reject(1) for 9th Hello in packages/server/src/connection.ts and implement headless bot clients (`npm run bots -- N`) in packages/server/tools/bots.ts
+- [X] T048 [P] [US1] Implement controls: WASD, mouse yaw via Pointer Lock with "click to play" fallback, sensitivity multiplier, produce `PlayerInput` per client tick in packages/client/src/input/controls.ts
+- [X] T049 [US1] Implement prediction + reconciliation using shared `applyMovement` and Snapshot `ackInputSeq` (data-model.md `PlayerState.lastInputSeq`) in packages/client/src/net/prediction.ts
+- [X] T050 [US1] Implement snapshot buffer and 100 ms remote interpolation in packages/client/src/net/interpolation.ts
+- [X] T051 [US1] Send Input messages with the last 3 inputs (newest first) per contracts/protocol.md in packages/client/src/net/socket.ts
+- [X] T052 [P] [US1] Implement join screen (name field validated per data-model.md `PlayerState.name`, Play button, "server full" message on Reject(1), "invalid name" on Reject(3)) in packages/client/src/ui/join-screen.ts
+- [X] T053 [P] [US1] Implement settings menu (Esc) with mouse sensitivity slider saved to localStorage in packages/client/src/ui/settings.ts
+- [X] T054 [P] [US1] Implement dev overlay (FPS, p95 frame time, server tick time, ping), hidden in production builds, in packages/client/src/ui/dev-overlay.ts
+- [X] T055 [US1] Replace debug view with raycaster + sprites in the frame loop (requestAnimationFrame render, fixed 30 Hz client tick for input/prediction, no per-frame allocations) in packages/client/src/main.ts
+- [X] T056 [US1] Enforce `MAX_PLAYERS`: Reject(1) for 9th Hello in packages/server/src/connection.ts and implement headless bot clients (`npm run bots -- N`) in packages/server/tools/bots.ts
 - [ ] T057 [US1] Redeploy to Playground and run quickstart.md Q2 on two machines
 
 **Checkpoint**: User Story 1 fully functional — MVP demoable

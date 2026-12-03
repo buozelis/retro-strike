@@ -1,4 +1,12 @@
-import { decodeServerMessage, writtenBytes, type ServerMessage, type Writer } from "@rs/shared";
+import {
+  decodeServerMessage,
+  encodeInput,
+  MAX_INPUTS_PER_MESSAGE,
+  writtenBytes,
+  type PlayerInput,
+  type ServerMessage,
+  type Writer,
+} from "@rs/shared";
 
 export interface SocketHandlers {
   onOpen(): void;
@@ -42,4 +50,15 @@ export function openGameSocket(handlers: SocketHandlers): GameSocket {
       ws.close();
     },
   };
+}
+
+/**
+ * Sends `input` together with the previous inputs (newest first, up to 3) so a lost or late
+ * packet is covered by the next one. `recent` is kept by the caller and updated in place.
+ */
+export function sendInput(socket: GameSocket, w: Writer, recent: PlayerInput[], input: PlayerInput): void {
+  recent.unshift(input);
+  if (recent.length > MAX_INPUTS_PER_MESSAGE) recent.length = MAX_INPUTS_PER_MESSAGE;
+  encodeInput(w, recent);
+  socket.send(w);
 }

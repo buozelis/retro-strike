@@ -26,7 +26,7 @@ describe("step", () => {
     const state = createMatch(ARENA, 1);
     const p = addPlayer(state, "a")!;
     const before = { x: p.x, y: p.y };
-    step(state, new Map([[p.id, move(5, p.yaw)]]));
+    step(state, new Map([[p.id, [move(5, p.yaw)]]]));
     expect(p.lastInputSeq).toBe(5);
     expect({ x: p.x, y: p.y }).not.toEqual(before);
   });
@@ -34,9 +34,23 @@ describe("step", () => {
   it("never lowers lastInputSeq", () => {
     const state = createMatch(ARENA, 1);
     const p = addPlayer(state, "a")!;
-    step(state, new Map([[p.id, move(9)]]));
-    step(state, new Map([[p.id, move(4)]]));
+    step(state, new Map([[p.id, [move(9)]]]));
+    step(state, new Map([[p.id, [move(4)]]]));
     expect(p.lastInputSeq).toBe(9);
+  });
+
+  it("applies multiple inputs in one tick in order (catch-up)", () => {
+    const state = createMatch(ARENA, 1);
+    const p = addPlayer(state, "a")!;
+    const twice = { x: p.x, y: p.y };
+    step(state, new Map([[p.id, [move(1, p.yaw), move(2, p.yaw)]]]));
+    expect(p.lastInputSeq).toBe(2);
+    const state2 = createMatch(ARENA, 1);
+    const q = addPlayer(state2, "a")!;
+    step(state2, new Map([[q.id, [move(1, q.yaw)]]]));
+    step(state2, new Map([[q.id, [move(2, q.yaw)]]]));
+    expect({ x: p.x, y: p.y }).toEqual({ x: q.x, y: q.y });
+    expect({ x: p.x, y: p.y }).not.toEqual(twice);
   });
 
   it("does not move players without input", () => {
@@ -53,9 +67,9 @@ describe("step", () => {
       const a = addPlayer(state, "a")!;
       const b = addPlayer(state, "b")!;
       for (let i = 1; i <= 60; i++) {
-        const entries: [number, PlayerInput][] = [
-          [a.id, move(i, 0.3)],
-          [b.id, move(i, 2.1)],
+        const entries: [number, PlayerInput[]][] = [
+          [a.id, [move(i, 0.3)]],
+          [b.id, [move(i, 2.1)]],
         ];
         step(state, new Map(reverse ? entries.reverse() : entries));
       }

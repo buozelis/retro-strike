@@ -24,7 +24,7 @@ import {
   type Writer,
 } from "@rs/shared";
 import { WebSocket } from "ws";
-import { createConnection, queueInputs, takeInput, type Connection } from "./connection";
+import { createConnection, queueInputs, takeInputs, type Connection } from "./connection";
 import type { Logger } from "./log";
 
 const HELLO_TIMEOUT_MS = 5000;
@@ -43,7 +43,7 @@ export function createMatchServer(log: Logger, seed: number): Match {
   const state = createMatch(ARENA, seed);
   const connections = new Set<Connection>();
   const writer: Writer = createWriter(1024);
-  const inputs = new Map<number, PlayerInput>();
+  const inputs = new Map<number, PlayerInput[]>();
 
   // Copies the bytes: `ws` may still hold the buffer after send() returns.
   const send = (conn: Connection, w: Writer) => {
@@ -128,8 +128,8 @@ export function createMatchServer(log: Logger, seed: number): Match {
       inputs.clear();
       for (const conn of connections) {
         if (conn.playerId === null) continue;
-        const input = takeInput(conn);
-        if (input) inputs.set(conn.playerId, input);
+        const taken = takeInputs(conn);
+        if (taken.length > 0) inputs.set(conn.playerId, taken);
       }
       step(state, inputs);
       for (const conn of connections) {
