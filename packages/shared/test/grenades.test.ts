@@ -124,7 +124,7 @@ describe("explosion", () => {
     Object.assign(near, { x: 6.5, y: 2.5 });
     Object.assign(hidden, { x: 9.5, y: 1.5 });
     Object.assign(armored, { x: 7.5, y: 3.5, armor: MAX_ARMOR });
-    state.monsters.push({ id: 40000, x: 4, y: 3.5, heading: 0, health: MONSTER_HEALTH, targetId: 0, nextThinkTick: 0, nextBiteTick: 0 });
+    state.monsters.push({ id: 40000, kind: 0 as const, x: 4, y: 3.5, heading: 0, health: MONSTER_HEALTH, targetId: 0, nextThinkTick: 0, nextBiteTick: 0 });
     state.grenades.push({ id: 1, ownerId: thrower.id, x: 6.5, y: 3.5, vx: 0, vy: 0, explodeAtTick: 0 });
     updateGrenades(state);
     expect(thrower.health).toBe(100 - blastDamage(1));

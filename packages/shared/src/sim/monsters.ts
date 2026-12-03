@@ -14,12 +14,14 @@ import {
   MONSTER_THINK_TICKS,
   MONSTER_WANDER_TICKS,
   TICK_SECONDS,
+  VINTED_HEALTH,
+  VINTED_SPAWN_ODDS,
 } from "../constants";
 import { slideMove } from "../map/collide";
 import { hasLineOfSight } from "../map/raycast";
 import { nextInt } from "../rng";
 import { damagePlayer } from "./combat";
-import { findPlayer, type MatchState, type MonsterState } from "./state";
+import { findPlayer, MonsterKind, type MatchState, type MonsterState } from "./state";
 
 const STEP = MONSTER_SPEED * TICK_SECONDS;
 const candidates: { x: number; y: number }[] = [];
@@ -31,7 +33,8 @@ function randomHeading(state: MatchState): number {
 /**
  * Every MONSTER_SPAWN_TICKS, while players are present and fewer than MONSTER_TARGET_COUNT
  * monsters live, spawns one at a random monster spawn point that is far from and hidden from
- * every living player. Skips the turn when no point qualifies.
+ * every living player. Skips the turn when no point qualifies. While no Vinted monster lives,
+ * the new monster is one with probability 1/VINTED_SPAWN_ODDS.
  */
 export function spawnMonsters(state: MatchState): void {
   if (state.players.length === 0 || state.tick < state.nextMonsterSpawnTick) return;
@@ -51,12 +54,14 @@ export function spawnMonsters(state: MatchState): void {
   if (candidates.length === 0) return;
 
   const point = candidates[nextInt(state, candidates.length)]!;
+  const vinted = !state.monsters.some((m) => m.kind === MonsterKind.Vinted) && nextInt(state, VINTED_SPAWN_ODDS) === 0;
   state.monsters.push({
     id: state.nextMonsterId,
+    kind: vinted ? MonsterKind.Vinted : MonsterKind.Grunt,
     x: point.x,
     y: point.y,
     heading: randomHeading(state),
-    health: MONSTER_HEALTH,
+    health: vinted ? VINTED_HEALTH : MONSTER_HEALTH,
     targetId: 0,
     nextThinkTick: state.tick,
     nextBiteTick: state.tick,

@@ -24,6 +24,10 @@ export const MAX_MONSTERS = 16;
 /** Monster ids live above every player id, so one id space covers both in events. */
 export const MONSTER_ID_BASE = 40000;
 export const MONSTER_HEALTH = 60;
+/** The rare Vinted monster: tougher, at most one alive, drops a gift instead of money. */
+export const VINTED_HEALTH = 150;
+/** A spawn becomes the Vinted monster with probability 1/VINTED_SPAWN_ODDS while none is alive. */
+export const VINTED_SPAWN_ODDS = 4;
 export const MONSTER_SPEED = 2;
 export const MONSTER_RADIUS = 0.3;
 export const MONSTER_SIGHT = 20;

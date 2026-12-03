@@ -29,3 +29,13 @@ export const PELLET_SPREAD = 0.035;
 export function gunOf(weapon: number): Gun {
   return GUNS[weapon] ?? (GUNS[GunId.Rifle] as Gun);
 }
+
+const CONSUMABLE_NAMES: Record<number, string> = {
+  [ShopItem.Potion]: "HEALTH POTION",
+  [ShopItem.Armor]: "ARMOR",
+  [ShopItem.Grenade]: "GRENADE",
+};
+
+export function shopItemName(item: number): string {
+  return CONSUMABLE_NAMES[item] ?? GUNS[item]?.name ?? `ITEM ${item}`;
+}

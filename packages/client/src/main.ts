@@ -1,4 +1,4 @@
-import { ARENA, EventKind, gunOf, TICK_MS, type PlayerInput, type SnapshotMsg } from "@rs/shared";
+import { ARENA, DropKind, EventKind, gunOf, MonsterKind, TICK_MS, type PlayerInput, type SnapshotMsg } from "@rs/shared";
 import { sfx, unlockAudio } from "./audio/sfx";
 import { createControls, requestLock, sampleInput } from "./input/controls";
 import { startSession, tickSession, type Session } from "./game/session";
@@ -22,6 +22,7 @@ import { ARMOR_SPRITE } from "./render/armor-sprite";
 import { explosionFrame, GRENADE_SPRITE } from "./render/grenade-sprite";
 import { MONSTER_SPRITE } from "./render/monster-sprite";
 import { MONEY_SPRITE } from "./render/pickup-sprite";
+import { GIFT_SPRITE, VINTED_SPRITE } from "./render/vinted-sprite";
 import { PLAYER_DEF, tintForPlayer } from "./render/player-sprite";
 import { drawBillboards, NO_TINT, type Billboard } from "./render/sprites";
 import { createDevOverlay } from "./ui/dev-overlay";
@@ -81,6 +82,7 @@ function onSnapshot(s: Session, msg: SnapshotMsg): void {
     else if (e.kind === EventKind.Pickup && e.a === s.localId) sfx.pickup();
     else if (e.kind === EventKind.Buy && e.a === s.localId) sfx.buy();
     else if (e.kind === EventKind.Armor && e.a === s.localId) sfx.pickup();
+    else if (e.kind === EventKind.Gift && e.a === s.localId) sfx.buy();
     else if (e.kind === EventKind.Explode) {
       const g = lastGrenadePosition(s.snapshots, e.b);
       if (g) addExplosion(explosions, g.x, g.y, msg.tick * TICK_MS);
@@ -205,8 +207,11 @@ function frame(now: number): void {
       const v = remotes[i] as RemoteView;
       if (v.alive) add(v.x, v.y, PLAYER_DEF, tintForPlayer(v.id));
     }
-    for (let i = 0; i < monsterCount; i++) add((monsters[i] as MonsterView).x, (monsters[i] as MonsterView).y, MONSTER_SPRITE, NO_TINT);
-    for (const d of drops) add(d.x, d.y, MONEY_SPRITE, NO_TINT);
+    for (let i = 0; i < monsterCount; i++) {
+      const m = monsters[i] as MonsterView;
+      add(m.x, m.y, m.kind === MonsterKind.Vinted ? VINTED_SPRITE : MONSTER_SPRITE, NO_TINT);
+    }
+    for (const d of drops) add(d.x, d.y, d.kind === DropKind.Gift ? GIFT_SPRITE : MONEY_SPRITE, NO_TINT);
     ARENA.armorSpawns.forEach((a, i) => {
       if (s.armorMask & (1 << i)) add(a.x, a.y, ARMOR_SPRITE, NO_TINT);
     });

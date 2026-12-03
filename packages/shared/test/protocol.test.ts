@@ -123,22 +123,24 @@ describe("server messages round trip", () => {
   });
 
   it("Snapshot with monsters and drops at 1/256 tile precision", () => {
-    const monster = { id: 65535, x: 30.5, y: 1.25, heading: 0, health: 60, targetId: 0, nextThinkTick: 0, nextBiteTick: 0 };
-    const drop = { id: 7, x: 2.75, y: 29.5, expiresAtTick: 0 };
+    const monster = { id: 65535, kind: 0 as const, x: 30.5, y: 1.25, heading: 0, health: 60, targetId: 0, nextThinkTick: 0, nextBiteTick: 0 };
+    const drop = { id: 7, kind: 1 as const, x: 2.75, y: 29.5, expiresAtTick: 0 };
     encodeSnapshot(w, 1, 0, 0, [], [monster], [drop], [], [{ id: 9, ownerId: 1, x: 4.5, y: 6.25, vx: 0, vy: 0, explodeAtTick: 0 }], []);
     const msg = decodeServerMessage(bytes());
     expect(msg.type === MsgType.Snapshot && [msg.monsters, msg.drops]).toEqual([
-      [{ id: 65535, x: 30.5, y: 1.25, health: 60 }],
-      [{ id: 7, x: 2.75, y: 29.5 }],
+      [{ id: 65535, kind: 0 as const, x: 30.5, y: 1.25, health: 60 }],
+      [{ id: 7, kind: 1 as const, x: 2.75, y: 29.5 }],
     ]);
     expect(msg.type === MsgType.Snapshot && msg.grenades).toEqual([{ id: 9, x: 4.5, y: 6.25 }]);
+    encodeSnapshot(w, 1, 0, 0, [], [{ ...monster, kind: 2 as 0 }], [], [], [], []);
+    expect(() => decodeServerMessage(bytes())).toThrow(ProtocolError);
   });
 
   it("worst-case snapshot fits the 32 KB/s budget at 30 Hz", () => {
     const monsters = Array.from({ length: 16 }, (_, i) => ({
-      id: 40000 + i, x: 10, y: 10, heading: 0, health: 60, targetId: 0, nextThinkTick: 0, nextBiteTick: 0,
+      id: 40000 + i, kind: 1 as const, x: 10, y: 10, heading: 0, health: 60, targetId: 0, nextThinkTick: 0, nextBiteTick: 0,
     }));
-    const drops = Array.from({ length: 16 }, (_, i) => ({ id: i, x: 5, y: 5, expiresAtTick: 0 }));
+    const drops = Array.from({ length: 16 }, (_, i) => ({ id: i, kind: 1 as const, x: 5, y: 5, expiresAtTick: 0 }));
     const events = Array.from({ length: 24 }, () => ({ kind: 2 as const, a: 1, b: 2, value: 25 }));
     const grenades = Array.from({ length: 16 }, (_, i) => ({ id: i + 1, ownerId: 1, x: 3, y: 3, vx: 0, vy: 0, explodeAtTick: 0 }));
     const armor = Array.from({ length: 16 }, () => ({ x: 1, y: 1, availableAtTick: 0 }));

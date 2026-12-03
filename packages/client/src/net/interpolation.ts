@@ -28,6 +28,8 @@ export interface RemoteView {
 
 export interface MonsterView {
   id: number;
+  /** MonsterKind; always 0 for grenades. */
+  kind: number;
   x: number;
   y: number;
 }
@@ -123,18 +125,24 @@ export function sampleRemotes(buf: SnapshotBuffer, t: number, excludeId: number 
 }
 
 /** Writes `shown` into `out`, each lerped towards its match in `next` by `k`. */
-function lerpEntities(shown: readonly SnapshotDrop[], next: readonly SnapshotDrop[] | null, k: number, out: MonsterView[]): number {
+function lerpEntities(
+  shown: readonly (SnapshotGrenade & { kind?: number })[],
+  next: readonly SnapshotGrenade[] | null,
+  k: number,
+  out: MonsterView[],
+): number {
   let count = 0;
   for (const m of shown) {
     let view = out[count];
     if (!view) {
-      view = { id: 0, x: 0, y: 0 };
+      view = { id: 0, kind: 0, x: 0, y: 0 };
       out[count] = view;
     }
     count++;
     const n = next?.find((e) => e.id === m.id);
     const f = n ? k : 0;
     view.id = m.id;
+    view.kind = m.kind ?? 0;
     view.x = m.x + ((n?.x ?? m.x) - m.x) * f;
     view.y = m.y + ((n?.y ?? m.y) - m.y) * f;
   }

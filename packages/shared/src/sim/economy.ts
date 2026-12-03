@@ -11,18 +11,22 @@ import {
   PICKUP_RADIUS,
   POTION_PRICE,
 } from "../constants";
-import { EventKind, type MatchState, type PlayerState } from "./state";
+import { nextInt } from "../rng";
+import { DropKind, EventKind, type MatchState, type PlayerState } from "./state";
 import { cancelReload } from "./weapon";
-import { GUNS, ShopItem } from "./weapons";
+import { GUNS, MAX_SHOP_ITEM, ShopItem } from "./weapons";
 
 export function addMoney(player: PlayerState, amount: number): void {
   player.money = Math.min(MAX_MONEY, player.money + amount);
 }
 
-/** Leaves a money drop; when MAX_DROPS are already on the ground the oldest one goes. */
-export function dropMoney(state: MatchState, x: number, y: number): void {
-  if (state.drops.length >= MAX_DROPS) state.drops.shift();
-  state.drops.push({ id: state.nextDropId, x, y, expiresAtTick: state.tick + DROP_LIFETIME_TICKS });
+/**
+ * Leaves a drop (money by default); when MAX_DROPS are already on the ground the oldest money
+ * drop goes, or the oldest drop when all are gifts.
+ */
+export function dropMoney(state: MatchState, x: number, y: number, kind: DropKind = DropKind.Money): void {
+  if (state.drops.length >= MAX_DROPS) state.drops.splice(Math.max(0, state.drops.findIndex((d) => d.kind === DropKind.Money)), 1);
+  state.drops.push({ id: state.nextDropId, kind, x, y, expiresAtTick: state.tick + DROP_LIFETIME_TICKS });
   state.nextDropId = (state.nextDropId % 0xffff) + 1;
 }
 
@@ -34,12 +38,31 @@ export function updateDrops(state: MatchState): void {
     for (let i = state.drops.length - 1; i >= 0; i--) {
       const drop = state.drops[i]!;
       if ((drop.x - player.x) ** 2 + (drop.y - player.y) ** 2 > r2) continue;
-      addMoney(player, MONEY_DROP_VALUE);
       state.drops.splice(i, 1);
+      if (drop.kind === DropKind.Gift) {
+        grantGift(state, player);
+        continue;
+      }
+      addMoney(player, MONEY_DROP_VALUE);
       state.events.push({ kind: EventKind.Pickup, a: player.id, b: drop.id, value: MONEY_DROP_VALUE / 10 });
     }
   }
-  while (state.drops.length > 0 && state.tick >= state.drops[0]!.expiresAtTick) state.drops.shift();
+  for (let i = state.drops.length - 1; i >= 0; i--) if (state.tick >= state.drops[i]!.expiresAtTick) state.drops.splice(i, 1);
+}
+
+/** Gives a random shop item (1..MAX_SHOP_ITEM) for free, even one that would be refused in the shop. */
+export function grantGift(state: MatchState, player: PlayerState): void {
+  const item = 1 + nextInt(state, MAX_SHOP_ITEM);
+  if (item === ShopItem.Potion) player.health = MAX_HEALTH;
+  else if (item === ShopItem.Armor) player.armor = MAX_ARMOR;
+  else if (item === ShopItem.Grenade) player.grenades = Math.min(MAX_GRENADES_CARRIED, player.grenades + 1);
+  else {
+    const gun = GUNS[item]!;
+    player.weapon = gun.id;
+    player.ammo = gun.magazine;
+    cancelReload(player);
+  }
+  state.events.push({ kind: EventKind.Gift, a: player.id, b: item, value: 0 });
 }
 
 /** Price of a consumable, and whether the player can use one right now. */

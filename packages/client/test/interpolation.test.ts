@@ -86,16 +86,16 @@ describe("interpolation", () => {
 
   it("lerps monsters, hides dead ones with their snapshot, and shows drops", () => {
     const buf = createSnapshotBuffer();
-    const m = (id: number, x: number) => ({ id, x, y: 2, health: 60 });
+    const m = (id: number, x: number) => ({ id, kind: 0 as const, x, y: 2, health: 60 });
     pushSnapshot(buf, 0, 0, [], [m(40000, 0), m(40001, 5)], []);
-    pushSnapshot(buf, TICK_MS, 1, [], [m(40000, 1)], [{ id: 1, x: 5, y: 2 }]);
+    pushSnapshot(buf, TICK_MS, 1, [], [m(40000, 1)], [{ id: 1, kind: 0 as const, x: 5, y: 2 }]);
     const out: MonsterView[] = [];
     expect(sampleMonsters(buf, TICK_MS / 2, out)).toBe(2);
     expect(out[0]!.x).toBeCloseTo(0.5);
     expect(out[1]!.x).toBe(5);
     expect(sampleDrops(buf, TICK_MS / 2)).toEqual([]);
     expect(sampleMonsters(buf, TICK_MS, out)).toBe(1);
-    expect(sampleDrops(buf, TICK_MS)).toEqual([{ id: 1, x: 5, y: 2 }]);
+    expect(sampleDrops(buf, TICK_MS)).toEqual([{ id: 1, kind: 0 as const, x: 5, y: 2 }]);
   });
 
   it("lerps grenades and remembers where an exploded grenade was last seen", () => {

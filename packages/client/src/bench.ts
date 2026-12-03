@@ -26,8 +26,8 @@ export function runBench(ctx: CanvasRenderingContext2D, r: Renderer): void {
       ? { x: 0, y: 0, def: PLAYER_DEF, tint: tintForPlayer(i + 1) }
       : { x: 0, y: 0, def: i < PLAYERS + MONSTERS ? MONSTER_SPRITE : MONEY_SPRITE, tint: NO_TINT },
   );
-  const monsterViews = dummies.slice(PLAYERS, PLAYERS + MONSTERS).map((d, i) => ({ id: 40000 + i, x: d.x, y: d.y }));
-  const drops = dummies.slice(PLAYERS + MONSTERS).map((d, i) => ({ id: i + 1, x: d.x, y: d.y }));
+  const monsterViews = dummies.slice(PLAYERS, PLAYERS + MONSTERS).map((d, i) => ({ id: 40000 + i, kind: i % 4 === 0 ? 1 : 0, x: d.x, y: d.y }));
+  const drops = dummies.slice(PLAYERS + MONSTERS).map((d, i) => ({ id: i + 1, kind: (i % 4 === 0 ? 1 : 0) as 0 | 1, x: d.x, y: d.y }));
   const cam: Camera = { x: 0, y: 0, yaw: 0 };
   const samples: number[] = [];
   const start = performance.now();

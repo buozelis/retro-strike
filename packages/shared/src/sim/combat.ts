@@ -1,7 +1,7 @@
 import { KILL_REWARD, MONSTER_RADIUS, PLAYER_RADIUS, RESPAWN_TICKS, WEAPON_RANGE } from "../constants";
 import { castRay, createRayHit } from "../map/raycast";
 import { addMoney, dropMoney } from "./economy";
-import { EventKind, findPlayer, isMonsterId, type MatchState, type MonsterState, type PlayerState } from "./state";
+import { DropKind, EventKind, findPlayer, isMonsterId, MonsterKind, type MatchState, type MonsterState, type PlayerState } from "./state";
 import { cancelReload } from "./weapon";
 import { gunOf, PELLET_SPREAD } from "./weapons";
 
@@ -86,7 +86,7 @@ export function damageMonster(state: MatchState, monster: MonsterState, attacker
   if (monster.health > 0) return;
 
   state.monsters.splice(state.monsters.indexOf(monster), 1);
-  dropMoney(state, monster.x, monster.y);
+  dropMoney(state, monster.x, monster.y, monster.kind === MonsterKind.Vinted ? DropKind.Gift : DropKind.Money);
   state.events.push({ kind: EventKind.Kill, a: attackerId, b: monster.id, value: 0 });
 }
 

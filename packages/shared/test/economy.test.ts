@@ -26,10 +26,10 @@ describe("money", () => {
   it("a monster killed by a player leaves a $100 drop where it died", () => {
     const { state, players } = setup(1);
     const shooter = players[0]!;
-    state.monsters.push({ id: 40000, x: 6.5, y: 1.5, heading: 0, health: 25, targetId: 0, nextThinkTick: 0, nextBiteTick: 0 });
+    state.monsters.push({ id: 40000, kind: 0 as const, x: 6.5, y: 1.5, heading: 0, health: 25, targetId: 0, nextThinkTick: 0, nextBiteTick: 0 });
     resolveShot(state, shooter);
     expect(state.monsters).toHaveLength(0);
-    expect(state.drops).toEqual([{ id: 1, x: 6.5, y: 1.5, expiresAtTick: DROP_LIFETIME_TICKS }]);
+    expect(state.drops).toEqual([{ id: 1, kind: 0, x: 6.5, y: 1.5, expiresAtTick: DROP_LIFETIME_TICKS }]);
     expect(state.events).toContainEqual({ kind: EventKind.Kill, a: shooter.id, b: 40000, value: 0 });
     expect(shooter.kills).toBe(0);
   });
@@ -39,7 +39,7 @@ describe("money", () => {
     const [a, b] = players as [PlayerState, PlayerState];
     b.y = 1.5;
     b.x = 9.5;
-    state.monsters.push({ id: 40000, x: 5.5, y: 1.5, heading: 0, health: MONSTER_HEALTH, targetId: 0, nextThinkTick: 0, nextBiteTick: 0 });
+    state.monsters.push({ id: 40000, kind: 0 as const, x: 5.5, y: 1.5, heading: 0, health: MONSTER_HEALTH, targetId: 0, nextThinkTick: 0, nextBiteTick: 0 });
     resolveShot(state, a);
     expect(state.monsters[0]!.health).toBe(MONSTER_HEALTH - 25);
     expect(b.health).toBe(100);

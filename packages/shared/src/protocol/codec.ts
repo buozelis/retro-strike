@@ -1,6 +1,6 @@
 import { MAX_INPUTS_PER_MESSAGE, NAME_MAX_LENGTH } from "../constants";
 import { MAX_SHOP_ITEM } from "../sim/weapons";
-import { EventKind, type ArmorPickup, type Drop, type GrenadeState, type MatchEvent, type MonsterState, type PlayerInput, type PlayerState } from "../sim/state";
+import { DropKind, EventKind, MonsterKind, type ArmorPickup, type Drop, type GrenadeState, type MatchEvent, type MonsterState, type PlayerInput, type PlayerState } from "../sim/state";
 import {
   MsgType,
   RejectReason,
@@ -174,6 +174,7 @@ export function encodeSnapshot(
   writeU8(w, monsters.length);
   for (const m of monsters) {
     writeU16(w, m.id);
+    writeU8(w, m.kind);
     writeU16(w, toFixed(m.x));
     writeU16(w, toFixed(m.y));
     writeU8(w, m.health);
@@ -181,6 +182,7 @@ export function encodeSnapshot(
   writeU8(w, drops.length);
   for (const d of drops) {
     writeU16(w, d.id);
+    writeU8(w, d.kind);
     writeU16(w, toFixed(d.x));
     writeU16(w, toFixed(d.y));
   }
@@ -243,17 +245,23 @@ function readSnapshotPlayer(r: Reader): SnapshotPlayer {
   };
 }
 
+function readKind(r: Reader, max: number): number {
+  const kind = readU8(r);
+  if (kind > max) throw new ProtocolError("unknown entity kind");
+  return kind;
+}
+
 function readMonster(r: Reader): SnapshotMonster {
   const id = readU16(r);
-  const x = readU16(r) / 256;
-  const y = readU16(r) / 256;
-  const health = readU8(r);
-  return { id, x, y, health };
+  const kind = readKind(r, MonsterKind.Vinted) as MonsterKind;
+  return { id, kind, x: readU16(r) / 256, y: readU16(r) / 256, health: readU8(r) };
 }
 
 function readDrop(r: Reader): SnapshotDrop {
-  return { id: readU16(r), x: readU16(r) / 256, y: readU16(r) / 256 };
+  return { id: readU16(r), kind: readKind(r, DropKind.Gift) as DropKind, x: readU16(r) / 256, y: readU16(r) / 256 };
 }
+
+const readGrenade = (r: Reader): SnapshotGrenade => ({ id: readU16(r), x: readU16(r) / 256, y: readU16(r) / 256 });
 
 function readEvent(r: Reader): MatchEvent {
   const kind = readU8(r);
@@ -298,7 +306,7 @@ export function decodeServerMessage(bytes: Uint8Array): ServerMessage {
       const armorMask = readU16(r);
       const grenades: SnapshotGrenade[] = [];
       const grenadeCount = readU8(r);
-      for (let i = 0; i < grenadeCount; i++) grenades.push(readDrop(r));
+      for (let i = 0; i < grenadeCount; i++) grenades.push(readGrenade(r));
       const events: MatchEvent[] = [];
       const eventCount = readU8(r);
       for (let i = 0; i < eventCount; i++) events.push(readEvent(r));

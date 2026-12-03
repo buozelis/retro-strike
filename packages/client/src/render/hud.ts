@@ -1,4 +1,4 @@
-import { EventKind, gunOf, isMonsterId, KILL_REWARD, RESPAWN_TICKS, TICK_MS, type MatchEvent, type SnapshotPlayer } from "@rs/shared";
+import { EventKind, gunOf, shopItemName, isMonsterId, KILL_REWARD, RESPAWN_TICKS, TICK_MS, type MatchEvent, type SnapshotPlayer } from "@rs/shared";
 import { CHAR_H, drawText, fillRect, textWidth } from "./font";
 import { pal, PALETTE32, Ramp, TRANSPARENT } from "./palette";
 import { SCREEN_H, SCREEN_W, type Renderer } from "./raycaster";
@@ -10,6 +10,7 @@ const HIT_MARKER_MS = 150;
 const DAMAGE_MS = 300;
 const FLASH_MS = 60;
 const MONEY_MS = 800;
+const BANNER_MS = 3000;
 
 const RED = pal(Ramp.Red, 12);
 const YELLOW = pal(Ramp.Yellow, 14);
@@ -20,6 +21,8 @@ const ARMOR = pal(Ramp.Blue, 13);
 const CROSSHAIR = PALETTE32[YELLOW] as number;
 const HIT_MARKER = PALETTE32[WHITE] as number;
 const DAMAGE = PALETTE32[pal(Ramp.Red, 8)] as number;
+const BANNER = pal(Ramp.Gray, 15);
+const BANNER_BG = PALETTE32[pal(Ramp.Cyan, 5)] as number;
 
 interface FeedEntry {
   text: string;
@@ -35,10 +38,13 @@ export interface Hud {
   respawnAtTick: number;
   moneyGain: number;
   moneyUntil: number;
+  /** Centre message, e.g. what a Vinted gift gave you. */
+  banner: string;
+  bannerUntil: number;
 }
 
 export function createHud(): Hud {
-  return { feed: [], hitMarkerUntil: 0, damageUntil: 0, flashUntil: 0, killedBy: null, respawnAtTick: 0, moneyGain: 0, moneyUntil: 0 };
+  return { feed: [], hitMarkerUntil: 0, damageUntil: 0, flashUntil: 0, killedBy: null, respawnAtTick: 0, moneyGain: 0, moneyUntil: 0, banner: "", bannerUntil: 0 };
 }
 
 export function hudLocalShot(hud: Hud, nowMs: number): void {
@@ -70,6 +76,14 @@ export function hudEvents(hud: Hud, events: readonly MatchEvent[], localId: numb
       hud.killedBy = null;
     } else if (e.kind === EventKind.Pickup && e.a === localId) {
       gainMoney(hud, e.value * 10, nowMs);
+    } else if (e.kind === EventKind.Gift) {
+      if (e.a === localId) {
+        hud.banner = `YOU GOT ${shopItemName(e.b)}!`;
+        hud.bannerUntil = nowMs + BANNER_MS;
+      } else {
+        hud.feed.push({ text: `${name(e.a)} got ${shopItemName(e.b)} from Vinted`, untilMs: nowMs + FEED_MS });
+        if (hud.feed.length > FEED_MAX) hud.feed.shift();
+      }
     }
   }
 }
@@ -159,6 +173,12 @@ export function drawHud(r: Renderer, hud: Hud, self: SnapshotPlayer | null, tick
     if (nowMs < hud.moneyUntil) drawText(r, `+$${hud.moneyGain}`, 8 + textWidth(money, 2), bottom - CHAR_H * 2 + 4, MONEY);
     const kills = `KILLS ${self.kills}`;
     drawText(r, kills, SCREEN_W - textWidth(kills) - 4, 4, YELLOW);
+  }
+
+  if (nowMs < hud.bannerUntil) {
+    const w = textWidth(hud.banner, 2);
+    fillRect(r, (SCREEN_W - w) / 2 - 4, 44, w + 8, CHAR_H * 2 + 6, BANNER_BG);
+    drawText(r, hud.banner, (SCREEN_W - w) / 2, 47, BANNER, 2);
   }
 
   let y = 4;

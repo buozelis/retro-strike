@@ -20,6 +20,7 @@ import {
   POTION_PRICE,
   PROTOCOL_VERSION,
   ShopItem,
+  shopItemName,
   TICK_MS,
   writtenBytes,
   type PlayerInput,
@@ -36,12 +37,6 @@ type Enemy = { x: number; y: number };
 
 const GRENADE_RANGE = 6;
 const GRENADE_EVERY_TICKS = 90;
-const ITEM_NAMES: Record<number, string> = {
-  [ShopItem.Potion]: "HEALTH POTION",
-  [ShopItem.Armor]: "ARMOR",
-  [ShopItem.Grenade]: "GRENADE",
-};
-
 function nearestEnemy(players: SnapshotPlayer[], monsters: SnapshotMonster[], self: SnapshotPlayer): Enemy | null {
   let best: Enemy | null = null;
   let bestD = Infinity;
@@ -112,7 +107,8 @@ function startBot(index: number): void {
         if (e.a !== playerId) continue;
         if (e.kind === EventKind.Kill) console.log(`${name}: killed ${isMonsterId(e.b) ? "monster" : "player"} ${e.b}`);
         else if (e.kind === EventKind.Pickup) console.log(`${name}: picked up $${e.value * 10}`);
-        else if (e.kind === EventKind.Buy) console.log(`${name}: bought ${ITEM_NAMES[e.b] ?? GUNS[e.b]?.name ?? `item ${e.b}`}`);
+        else if (e.kind === EventKind.Buy) console.log(`${name}: bought ${shopItemName(e.b)}`);
+        else if (e.kind === EventKind.Gift) console.log(`${name}: got ${shopItemName(e.b)} from a Vinted gift`);
         else if (e.kind === EventKind.Armor) console.log(`${name}: picked up armor`);
       }
     } else if (msg.type === MsgType.Reject) {

@@ -39,6 +39,7 @@ function setup(): { state: MatchState; player: PlayerState } {
 function monster(state: MatchState, x: number, y: number): MonsterState {
   const m: MonsterState = {
     id: state.nextMonsterId++,
+    kind: 0,
     x,
     y,
     heading: 0,

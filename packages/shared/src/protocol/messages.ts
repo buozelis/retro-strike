@@ -1,4 +1,4 @@
-import type { MatchEvent, PlayerInput } from "../sim/state";
+import type { DropKind, MatchEvent, MonsterKind, PlayerInput } from "../sim/state";
 
 export const MsgType = {
   Hello: 0x01,
@@ -73,17 +73,23 @@ export interface SnapshotPlayer {
 }
 export interface SnapshotMonster {
   id: number;
+  kind: MonsterKind;
   x: number;
   y: number;
   health: number;
 }
 export interface SnapshotDrop {
   id: number;
+  kind: DropKind;
   x: number;
   y: number;
 }
-/** A live grenade; same shape as a drop. */
-export type SnapshotGrenade = SnapshotDrop;
+/** A live grenade. */
+export interface SnapshotGrenade {
+  id: number;
+  x: number;
+  y: number;
+}
 export interface SnapshotMsg {
   type: typeof MsgType.Snapshot;
   tick: number;

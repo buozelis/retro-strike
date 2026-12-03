@@ -45,8 +45,12 @@ export interface ArmorPickup {
   availableAtTick: number;
 }
 
+export const MonsterKind = { Grunt: 0, Vinted: 1 } as const;
+export type MonsterKind = (typeof MonsterKind)[keyof typeof MonsterKind];
+
 export interface MonsterState {
   id: number;
+  kind: MonsterKind;
   x: number;
   y: number;
   heading: number;
@@ -57,8 +61,13 @@ export interface MonsterState {
   nextBiteTick: number;
 }
 
+/** Money pays MONEY_DROP_VALUE; a gift grants a random shop item for free. */
+export const DropKind = { Money: 0, Gift: 1 } as const;
+export type DropKind = (typeof DropKind)[keyof typeof DropKind];
+
 export interface Drop {
   id: number;
+  kind: DropKind;
   x: number;
   y: number;
   expiresAtTick: number;
@@ -73,6 +82,7 @@ export const EventKind = {
   Buy: 6,
   Armor: 7,
   Explode: 8,
+  Gift: 9,
 } as const;
 export type EventKind = (typeof EventKind)[keyof typeof EventKind];
 
@@ -80,6 +90,7 @@ export type EventKind = (typeof EventKind)[keyof typeof EventKind];
  * shot: a=shooter. hit: a=attacker, b=victim, value=damage. kill: a=killer, b=victim.
  * respawn: a=player. pickup: a=player, b=drop, value=dollars/10. buy: a=player, b=shop item.
  * armor: a=player, b=armor pickup index. explode: a=thrower, b=grenade id.
+ * gift: a=player, b=shop item granted.
  * Ids ≥ MONSTER_ID_BASE are monsters.
  */
 export interface MatchEvent {
