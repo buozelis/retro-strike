@@ -47,6 +47,26 @@ snapshots/s, last snapshot < 1 s old. Redeploy with MCP `deploy_app` after pushi
 6. If the WebSocket never connects or drops when idle → stop; amend the constitution (choose a
    different host or transport) before continuing.
 
+### Results on the deployed app (2026-12-03, commit `ec11f47`)
+
+Automated with headless Chrome and `npm run bots` against
+https://game--retro-strike.playground.vinted.dev. Human checks on two real machines are still
+part of the playtest (T092).
+
+| Check | Result |
+|-------|--------|
+| Q2 browser joins, raycaster + HUD render | PASS |
+| Q2 9th player (browser + 8 bots) gets "server full" | PASS (Reject 1) |
+| Q3 bots kill each other, victims respawn, kill feed shows names | PASS |
+| Q4 kills/deaths in snapshots and scoreboard order | PASS (unit tests + live kills) |
+| Q5 app restart → "RECONNECTING…" → rejoined automatically (~15 s) | PASS |
+| Q5 old protocol version → Reject(2) | PASS |
+| Origin check behind Playground proxy: real browser allowed, foreign Origin → 403 | PASS |
+| Q6 netcode test (100 ms RTT, jitter, spikes) | PASS |
+| Q7 renderer p95 0.40 ms (Chrome); server tick p95 0.50 ms with 8 players | PASS (Firefox/Safari still to run) |
+| Q8 replay determinism | PASS |
+| 60 s `summary` log line in Playground logs | PASS |
+
 ### Q2 — Join & presence (User Story 1)
 
 - Join with a valid name → spawned and moving within 5 s.

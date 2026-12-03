@@ -204,7 +204,7 @@ reconnect automatically; old client gets "please reload" (quickstart Q5).
 - [X] T083 [US4] Add log events (connect, disconnect, reject with reason, error) and 60 s summary (players, tickP95Ms, tickOverruns, bytesOutPerSec) in packages/server/src/match.ts and packages/server/src/log.ts
 - [X] T084 [US4] Implement auto-reconnect with exponential backoff (0.5 s → 8 s cap) and handling of Shutdown/close in packages/client/src/net/socket.ts
 - [X] T085 [US4] Show "reconnecting…" overlay and "new version available, please reload" on Reject(2) in packages/client/src/ui/join-screen.ts
-- [ ] T086 [US4] Redeploy and run quickstart.md Q5 (idle 2 min, app restart, version mismatch)
+- [X] T086 [US4] Redeploy and run quickstart.md Q5 (idle 2 min, app restart, version mismatch)
 
 **Checkpoint**: Reliable hosted play
 
