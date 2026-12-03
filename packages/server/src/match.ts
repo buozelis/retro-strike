@@ -30,6 +30,7 @@ import { performance } from "node:perf_hooks";
 import { WebSocket } from "ws";
 import { createConnection, queueInputs, receivePong, startPing, takeInputs, type Connection } from "./connection";
 import { createHistory, positionsAt, recordHistory, rewindTicks } from "./lag-comp";
+import { checkRate, recordMalformed } from "./limits";
 import type { Logger } from "./log";
 
 const HELLO_TIMEOUT_MS = 5000;
@@ -38,6 +39,8 @@ const PING_INTERVAL_TICKS = TICK_RATE;
 export interface Match {
   state: MatchState;
   connections: Set<Connection>;
+  /** Total bytes sent to clients since start. */
+  stats: { bytesOut: number };
   connect(socket: WebSocket): Connection;
   receive(conn: Connection, data: Uint8Array): void;
   disconnect(conn: Connection): void;
@@ -45,7 +48,7 @@ export interface Match {
   shutdown(): void;
 }
 
-export function createMatchServer(log: Logger, seed: number): Match {
+export function createMatchServer(log: Logger, seed: number, helloTimeoutMs = HELLO_TIMEOUT_MS): Match {
   const state = createMatch(ARENA, seed);
   const connections = new Set<Connection>();
   const writer: Writer = createWriter(1024);
@@ -66,9 +69,13 @@ export function createMatchServer(log: Logger, seed: number): Match {
     return positions;
   };
 
+  const stats = { bytesOut: 0 };
+
   // Copies the bytes: `ws` may still hold the buffer after send() returns.
   const send = (conn: Connection, w: Writer) => {
-    if (conn.socket.readyState === WebSocket.OPEN) conn.socket.send(writtenBytes(w).slice());
+    if (conn.socket.readyState !== WebSocket.OPEN) return;
+    stats.bytesOut += w.pos;
+    conn.socket.send(writtenBytes(w).slice());
   };
 
   const broadcastRoster = () => {
@@ -118,20 +125,30 @@ export function createMatchServer(log: Logger, seed: number): Match {
   return {
     state,
     connections,
+    stats,
 
     connect(socket) {
       const conn = createConnection(socket);
-      conn.helloTimer = setTimeout(() => socket.close(1008), HELLO_TIMEOUT_MS);
+      conn.helloTimer = setTimeout(() => socket.close(1008), helloTimeoutMs);
       connections.add(conn);
       log("info", "connect", { connections: connections.size });
       return conn;
     },
 
     receive(conn, data) {
+      if (conn.socket.readyState !== WebSocket.OPEN) return;
+      const now = performance.now();
+      const verdict = checkRate(conn.limits, now);
+      if (verdict === "kick") return reject(conn, RejectReason.RateLimit);
+      if (verdict === "drop") return;
       let msg: ClientMessage;
       try {
         msg = decodeClientMessage(data);
       } catch {
+        if (recordMalformed(conn.limits, now)) {
+          log("warn", "malformed_disconnect", { playerId: conn.playerId });
+          conn.socket.close(1008);
+        }
         return;
       }
       handle(conn, msg);

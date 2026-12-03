@@ -10,6 +10,7 @@ const server = await startServer({
   port: Number(process.env.PORT ?? 3000),
   clientDist: process.env.CLIENT_DIST ?? path.resolve(here, "../../client/dist"),
   log,
+  checkOrigin: process.env.NODE_ENV === "production",
 });
 
 let stopping = false;

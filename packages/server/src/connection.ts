@@ -1,5 +1,7 @@
 import { INPUT_QUEUE_MAX, type PlayerInput } from "@rs/shared";
+import { performance } from "node:perf_hooks";
 import type { WebSocket } from "ws";
+import { createClientLimits, type ClientLimits } from "./limits";
 
 /** Queue length above which two inputs are applied per tick to drain a backlog. */
 const CATCH_UP_THRESHOLD = 2;
@@ -17,6 +19,7 @@ export interface Connection {
   pingSentAtMs: number | null;
   missedPongs: number;
   helloTimer: NodeJS.Timeout | null;
+  limits: ClientLimits;
 }
 
 const RTT_SMOOTHING = 0.2;
@@ -47,6 +50,7 @@ export function createConnection(socket: WebSocket): Connection {
     pingSentAtMs: null,
     missedPongs: 0,
     helloTimer: null,
+    limits: createClientLimits(performance.now()),
   };
 }
 

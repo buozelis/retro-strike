@@ -50,3 +50,11 @@ export function rejectText(reason: number): string {
 export function setPauseVisible(visible: boolean): void {
   pause.classList.toggle("hidden", !visible);
 }
+
+const status = document.getElementById("status") as HTMLDivElement;
+
+/** Full-screen status line such as "Reconnecting…"; empty text hides it. */
+export function setStatus(text: string): void {
+  status.textContent = text;
+  status.classList.toggle("hidden", text === "");
+}

@@ -8,7 +8,16 @@ import { createHud, drawHud, hudEvents, hudLocalShot } from "./render/hud";
 import { createRenderer, renderScene, type Camera } from "./render/raycaster";
 import { drawPlayers } from "./render/sprites";
 import { createDevOverlay } from "./ui/dev-overlay";
-import { hideJoinScreen, rejectText, setPauseVisible, setupJoinScreen, showJoinScreen, showMessage } from "./ui/join-screen";
+import { reconnectDelayMs } from "./net/socket";
+import {
+  hideJoinScreen,
+  rejectText,
+  setPauseVisible,
+  setStatus,
+  setupJoinScreen,
+  showJoinScreen,
+  showMessage,
+} from "./ui/join-screen";
 import { drawScoreboard } from "./ui/scoreboard";
 import { setupSettings } from "./ui/settings";
 
@@ -53,13 +62,21 @@ function onSnapshot(s: Session, msg: SnapshotMsg): void {
   }
 }
 
-setupJoinScreen((name) => {
+let reconnectAttempt = 0;
+let reconnectTimer: number | null = null;
+
+/** Lost connections retry with backoff and rejoin as a new player; rejections stop retrying. */
+function join(name: string, reconnecting: boolean): void {
   if (session) return;
-  unlockAudio();
   yawSynced = false;
+  Object.assign(hud, createHud());
+  let joined = false;
   let rejection: string | null = null;
   session = startSession(name, {
     onJoined() {
+      joined = true;
+      reconnectAttempt = 0;
+      setStatus("");
       hideJoinScreen();
       requestLock(canvas);
       setPauseVisible(!controls.locked);
@@ -71,11 +88,30 @@ setupJoinScreen((name) => {
     onClosed(s) {
       if (session !== s) return;
       session = null;
+      setPauseVisible(false);
       if (document.pointerLockElement) document.exitPointerLock();
-      showJoinScreen(rejection ?? "Disconnected.");
+      if (rejection !== null) {
+        setStatus("");
+        showJoinScreen(rejection);
+      } else if (joined || reconnecting) {
+        setStatus("RECONNECTING…");
+        reconnectTimer = window.setTimeout(() => {
+          reconnectTimer = null;
+          join(name, true);
+        }, reconnectDelayMs(reconnectAttempt++));
+      } else {
+        showJoinScreen("Could not connect. Try again.");
+      }
     },
     onSnapshot,
   });
+}
+
+setupJoinScreen((name) => {
+  unlockAudio();
+  if (reconnectTimer !== null) return;
+  reconnectAttempt = 0;
+  join(name, false);
 });
 
 /** Muzzle flash and shot sound play immediately; the server still decides hits. */

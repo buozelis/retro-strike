@@ -67,6 +67,17 @@
       #pause label {
         cursor: default;
       }
+      #status {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.6);
+        font-size: 28px;
+        color: #e0a040;
+        letter-spacing: 2px;
+      }
       #dev {
         position: absolute;
         top: 4px;
@@ -97,6 +108,7 @@
       </label>
       <div>WASD move · mouse aim · Esc menu</div>
     </div>
+    <div id="status" class="hidden"></div>
     <div id="dev" class="hidden"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

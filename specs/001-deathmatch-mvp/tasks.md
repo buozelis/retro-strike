@@ -128,7 +128,7 @@ other move smoothly; walls block; closing a tab removes the player; 9th client s
 - [X] T054 [P] [US1] Implement dev overlay (FPS, p95 frame time, server tick time, ping), hidden in production builds, in packages/client/src/ui/dev-overlay.ts
 - [X] T055 [US1] Replace debug view with raycaster + sprites in the frame loop (requestAnimationFrame render, fixed 30 Hz client tick for input/prediction, no per-frame allocations) in packages/client/src/main.ts
 - [X] T056 [US1] Enforce `MAX_PLAYERS`: Reject(1) for 9th Hello in packages/server/src/connection.ts and implement headless bot clients (`npm run bots -- N`) in packages/server/tools/bots.ts
-- [ ] T057 [US1] Redeploy to Playground and run quickstart.md Q2 on two machines
+- [X] T057 [US1] Redeploy to Playground and run quickstart.md Q2 on two machines
 
 **Checkpoint**: User Story 1 fully functional — MVP demoable
 
@@ -163,7 +163,7 @@ and respawns after 3 s with full health and ammo; walls block shots (quickstart 
 - [X] T071 [US2] Implement HUD: health, ammo, crosshair, hit marker, damage indicator, local muzzle flash on fire input in packages/client/src/render/hud.ts
 - [X] T072 [US2] Implement kill feed ("A killed B", ~4 s) and death screen naming killer with respawn countdown, driven by snapshot events and Roster names, in packages/client/src/render/hud.ts
 - [X] T073 [US2] Route snapshot events (shot/hit/kill/respawn) to HUD and sfx; render dead players as hidden in packages/client/src/main.ts
-- [ ] T074 [US2] Redeploy and run quickstart.md Q3 with two machines
+- [X] T074 [US2] Redeploy and run quickstart.md Q3 with two machines
 
 **Checkpoint**: User Stories 1 and 2 both work
 
@@ -180,7 +180,7 @@ resets to 0/0 (quickstart Q4).
 - [X] T076 [US3] Increment data-model.md `PlayerState.kills` and `PlayerState.deaths` on kill events in packages/shared/src/sim/combat.ts
 - [X] T077 [P] [US3] Implement scoreboard overlay (hold Tab; name, kills, deaths; sorted by kills desc then deaths asc; names via font.ts) in packages/client/src/ui/scoreboard.ts
 - [X] T078 [US3] Add always-visible own kill count to HUD in packages/client/src/render/hud.ts
-- [ ] T079 [US3] Redeploy and run quickstart.md Q4
+- [X] T079 [US3] Redeploy and run quickstart.md Q4
 
 **Checkpoint**: All gameplay stories functional
 
@@ -195,15 +195,15 @@ reconnect automatically; old client gets "please reload" (quickstart Q5).
 
 ### Tests for User Story 4
 
-- [ ] T080 [P] [US4] Write limits tests (oversize frame closes, 61st message/s dropped, sustained 3× rate → Reject(4), 10 malformed in 10 s → close, 13th socket → 503) in packages/server/test/limits.test.ts
-- [ ] T081 [P] [US4] Write lifecycle integration tests (version mismatch → Reject(2), no Hello in 5 s → closed, SIGTERM path sends Shutdown, `/healthz` < 1 s with 8 bots) in packages/server/test/lifecycle.integration.test.ts
+- [X] T080 [P] [US4] Write limits tests (oversize frame closes, 61st message/s dropped, sustained 3× rate → Reject(4), 10 malformed in 10 s → close, 13th socket → 503) in packages/server/test/limits.test.ts
+- [X] T081 [P] [US4] Write lifecycle integration tests (version mismatch → Reject(2), no Hello in 5 s → closed, SIGTERM path sends Shutdown, `/healthz` < 1 s with 8 bots) in packages/server/test/lifecycle.integration.test.ts
 
 ### Implementation for User Story 4
 
-- [ ] T082 [US4] Implement rate limiter, malformed-message counter, connection cap (12, HTTP 503 on upgrade), and `Origin` check (enforced when `NODE_ENV=production`) in packages/server/src/limits.ts and apply in packages/server/src/main.ts and packages/server/src/connection.ts
-- [ ] T083 [US4] Add log events (connect, disconnect, reject with reason, error) and 60 s summary (players, tickP95Ms, tickOverruns, bytesOutPerSec) in packages/server/src/match.ts and packages/server/src/log.ts
-- [ ] T084 [US4] Implement auto-reconnect with exponential backoff (0.5 s → 8 s cap) and handling of Shutdown/close in packages/client/src/net/socket.ts
-- [ ] T085 [US4] Show "reconnecting…" overlay and "new version available, please reload" on Reject(2) in packages/client/src/ui/join-screen.ts
+- [X] T082 [US4] Implement rate limiter, malformed-message counter, connection cap (12, HTTP 503 on upgrade), and `Origin` check (enforced when `NODE_ENV=production`) in packages/server/src/limits.ts and apply in packages/server/src/main.ts and packages/server/src/connection.ts
+- [X] T083 [US4] Add log events (connect, disconnect, reject with reason, error) and 60 s summary (players, tickP95Ms, tickOverruns, bytesOutPerSec) in packages/server/src/match.ts and packages/server/src/log.ts
+- [X] T084 [US4] Implement auto-reconnect with exponential backoff (0.5 s → 8 s cap) and handling of Shutdown/close in packages/client/src/net/socket.ts
+- [X] T085 [US4] Show "reconnecting…" overlay and "new version available, please reload" on Reject(2) in packages/client/src/ui/join-screen.ts
 - [ ] T086 [US4] Redeploy and run quickstart.md Q5 (idle 2 min, app restart, version mismatch)
 
 **Checkpoint**: Reliable hosted play

@@ -19,6 +19,14 @@ export interface GameSocket {
   close(): void;
 }
 
+const BACKOFF_START_MS = 500;
+const BACKOFF_MAX_MS = 8000;
+
+/** Reconnect delay for the given attempt (0-based): 0.5 s, 1 s, 2 s, 4 s, then 8 s. */
+export function reconnectDelayMs(attempt: number): number {
+  return Math.min(BACKOFF_MAX_MS, BACKOFF_START_MS * 2 ** attempt);
+}
+
 /** Same host and port as the page; `wss:` when the page is served over HTTPS. */
 export function gameSocketUrl(location: Location = window.location): string {
   const scheme = location.protocol === "https:" ? "wss:" : "ws:";
