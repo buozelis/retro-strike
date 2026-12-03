@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { exposed } from "./util";
-import { RESPAWN_TICKS } from "../src/constants";
+import { RESPAWN_TICKS, TICK_RATE } from "../src/constants";
 import { parseMap } from "../src/map/map";
 import { resolveShot } from "../src/sim/combat";
 import { applyBuy } from "../src/sim/economy";
@@ -89,6 +89,16 @@ describe("guns", () => {
     for (let tick = 0; tick < gun.fireIntervalTicks * 4; tick++) if (weaponInput(player, input(1, { fire: true }), tick)) shots++;
     expect(shots).toBe(4);
     expect(player.ammo).toBe(gun.magazine - 4);
+  });
+
+  it("the heavy rifle out-damages the starter rifle per second and can still be bought", () => {
+    const dps = (gun: (typeof GUNS)[number]) => (gun.damage * TICK_RATE) / gun.fireIntervalTicks;
+    const heavy = GUNS[GunId.HeavyRifle]!;
+    expect(dps(heavy)).toBeGreaterThan(dps(GUNS[GunId.Rifle]!));
+    const { state, player } = setup();
+    player.money = heavy.price;
+    expect(applyBuy(state, player, GunId.HeavyRifle)).toBe(true);
+    expect(player).toMatchObject({ money: 0, weapon: GunId.HeavyRifle, ammo: heavy.magazine });
   });
 
   it("the shotgun fires 7 pellets in a fixed fan, summed into one hit per target", () => {

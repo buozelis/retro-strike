@@ -51,6 +51,7 @@ export function respawnPlayer(state: MatchState, player: PlayerState): void {
   player.nextFireTick = state.tick;
   player.protectedUntilTick = state.tick + SPAWN_PROTECTION_TICKS;
   player.streak = 0;
+  player.multiKill = 0;
   player.damageBoostUntilTick = 0;
   player.speedBoostUntilTick = 0;
   state.events.push({ kind: EventKind.Respawn, a: player.id, b: 0, value: 0 });

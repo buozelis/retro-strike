@@ -88,7 +88,7 @@ describe("resolveShot", () => {
     expect(b.respawnAtTick).toBe(100 + RESPAWN_TICKS);
     expect(a.kills).toBe(1);
     expect(b.deaths).toBe(1);
-    expect(state.events.at(-1)).toEqual({ kind: EventKind.Kill, a: a.id, b: b.id, value: 0 });
+    expect(state.events.filter((e) => e.kind === EventKind.Kill)).toEqual([{ kind: EventKind.Kill, a: a.id, b: b.id, value: 0 }]);
   });
 
   it("does not hit dead players", () => {

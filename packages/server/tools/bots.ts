@@ -16,6 +16,7 @@ import {
   isMonsterId,
   MAX_GRENADES_CARRIED,
   MsgType,
+  multiKillName,
   normalizeYaw,
   POTION_PRICE,
   PowerupKind,
@@ -115,6 +116,8 @@ function startBot(index: number): void {
         else if (e.kind === EventKind.Headshot) console.log(`${name}: headshot on player ${e.b}`);
         else if (e.kind === EventKind.Streak) console.log(`${name}: ${STREAK_NAMES[e.value] ?? `streak ${e.value}`}`);
         else if (e.kind === EventKind.Shutdown) console.log(`${name}: shut down player ${e.b} for $${e.value * 10}`);
+        else if (e.kind === EventKind.MultiKill) console.log(`${name}: ${multiKillName(e.value)} (${e.value} kills)`);
+        else if (e.kind === EventKind.FirstBlood) console.log(`${name}: FIRST BLOOD on player ${e.b}`);
         else if (e.kind === EventKind.Powerup) {
           console.log(`${name}: picked up ${e.value === PowerupKind.Damage ? "DOUBLE DAMAGE" : "SPEED"}`);
         }

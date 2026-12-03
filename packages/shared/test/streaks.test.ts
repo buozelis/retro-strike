@@ -29,13 +29,14 @@ describe("kill streaks", () => {
     const { state, players } = setup(2);
     const [a, b] = players as [PlayerState, PlayerState];
     const announced: number[] = [];
-    for (let i = 1; i <= 10; i++) {
+    for (let i = 1; i <= 16; i++) {
       kill(state, a.id, b);
       expect(a.streak).toBe(i);
       announced.push(...ofKind(state, EventKind.Streak).map((e) => e.value));
     }
+    expect(announced).toEqual([3, 5, 7, 10, 15]);
     expect(announced).toEqual(Object.keys(STREAK_NAMES).map(Number));
-    expect(ofKind(state, EventKind.Streak)).toEqual([{ kind: EventKind.Streak, a: a.id, b: 0, value: 10 }]);
+    expect(ofKind(state, EventKind.Streak)).toEqual([]);
   });
 
   it("reset on any death, including to a monster or your own grenade; monster kills do not count", () => {
@@ -61,7 +62,7 @@ describe("shutdown bounty", () => {
     const bounty = STREAK_BOUNTY_PER_KILL * 4;
     expect(a.money).toBe(KILL_REWARD + bounty);
     expect(b.streak).toBe(0);
-    expect(state.events.map((e) => e.kind)).toEqual([EventKind.Hit, EventKind.Kill, EventKind.Shutdown]);
+    expect(state.events.map((e) => e.kind)).toEqual([EventKind.Hit, EventKind.Kill, EventKind.FirstBlood, EventKind.Shutdown]);
     expect(ofKind(state, EventKind.Shutdown)).toEqual([{ kind: EventKind.Shutdown, a: a.id, b: b.id, value: bounty / 10 }]);
   });
 
@@ -76,6 +77,23 @@ describe("shutdown bounty", () => {
     c.streak = 2;
     kill(state, a.id, c);
     expect(ofKind(state, EventKind.Shutdown)).toEqual([]);
-    expect(ofKind(state, EventKind.Streak)).toEqual([{ kind: EventKind.Streak, a: a.id, b: 0, value: 2 }]);
+    expect(a.streak).toBe(2);
+    expect(ofKind(state, EventKind.Streak)).toEqual([]);
+  });
+
+  it("orders a kill's events: hit, kill, first blood, shutdown, multi-kill, streak", () => {
+    const { state, players } = setup(2);
+    const [a, b] = players as [PlayerState, PlayerState];
+    Object.assign(a, { streak: 2, multiKill: 1, lastKillTick: state.tick });
+    b.streak = 3;
+    kill(state, a.id, b);
+    expect(state.events.map((e) => e.kind)).toEqual([
+      EventKind.Hit,
+      EventKind.Kill,
+      EventKind.FirstBlood,
+      EventKind.Shutdown,
+      EventKind.MultiKill,
+      EventKind.Streak,
+    ]);
   });
 });

@@ -19,3 +19,4 @@ Every art and sound asset used by the game, with its source and licence.
 | DOUBLE DAMAGE (skull in a red/purple orb) and SPEED (lightning bolt in a cyan orb) power-up sprites (14×14, two glow frames each) | Original pixel art in code, `packages/client/src/render/powerup-sprite.ts` | Project licence |
 | Spawn-protection ghost and double-damage red tints for players | Original palette translation tables, `packages/client/src/render/player-sprite.ts` | Project licence |
 | Sound effects (headshot ding, kill-streak fanfare, shutdown, power-up pickup) | Synthesized at runtime with Web Audio, `packages/client/src/audio/sfx.ts` | Project licence |
+| Announcer voice (multi-kills, streaks, FIRST BLOOD, HEADSHOT, SHUT DOWN) | Spoken at runtime by the browser's built-in speech synthesis (Web Speech API), `packages/client/src/audio/voice.ts`; no recorded assets | Project licence (voices belong to the user's OS/browser) |

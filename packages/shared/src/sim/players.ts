@@ -52,4 +52,5 @@ export function addPlayer(state: MatchState, name: string): PlayerState | null {
 export function removePlayer(state: MatchState, id: number): void {
   const index = state.players.findIndex((p) => p.id === id);
   if (index >= 0) state.players.splice(index, 1);
+  if (state.players.length === 0) state.firstBloodDone = false;
 }

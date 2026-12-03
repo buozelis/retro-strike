@@ -94,8 +94,8 @@ function traceShot(state: MatchState, shooter: PlayerState, yaw: number, rewound
  * kill and takes the victim's wallet plus the kill reward; a monster attacker
  * (`attackerId` ≥ MONSTER_ID_BASE), the victim themself (own grenade), or a player who has
  * left scores and takes nothing. Spawn-protected victims ignore damage entirely. Damage is
- * clamped to 255. Death resets the victim's streak and power-ups; killing another player pays
- * shutdown bounties and grows the killer's streak (see `creditStreakKill`).
+ * clamped to 255. Death resets the victim's streak, multi-kill chain and power-ups; killing
+ * another player pays shutdown bounties and grows the killer's streak (see `creditStreakKill`).
  */
 export function damagePlayer(state: MatchState, victim: PlayerState, attackerId: number, rawDamage: number): void {
   if (isProtected(state, victim)) return;
@@ -122,6 +122,7 @@ export function damagePlayer(state: MatchState, victim: PlayerState, attackerId:
   state.events.push({ kind: EventKind.Kill, a: attackerId, b: victim.id, value: 0 });
   if (killer) creditStreakKill(state, killer, victim);
   victim.streak = 0;
+  victim.multiKill = 0;
 }
 
 export function damageMonster(state: MatchState, monster: MonsterState, attackerId: number, rawDamage: number): void {

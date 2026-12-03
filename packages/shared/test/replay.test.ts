@@ -71,6 +71,7 @@ interface RunResult {
   headshots: number;
   streaks: number;
   powerups: number;
+  multiKills: number;
   log: InputLog;
 }
 
@@ -89,6 +90,7 @@ function run(log?: InputLog): RunResult {
   let headshots = 0;
   let streaks = 0;
   let powerups = 0;
+  let multiKills = 0;
   for (let t = 0; t < TICKS; t++) {
     const inputs = log ? (log[t] as Map<number, PlayerInput[]>) : scriptInputs(state, rng);
     recorded.push(inputs);
@@ -102,11 +104,12 @@ function run(log?: InputLog): RunResult {
       else if (e.kind === EventKind.Headshot) headshots++;
       else if (e.kind === EventKind.Streak) streaks++;
       else if (e.kind === EventKind.Powerup) powerups++;
+      else if (e.kind === EventKind.MultiKill) multiKills++;
     }
     encodeSnapshot(w, state.tick, 0, 0, 1, state.players, state.monsters, state.drops, state.armorPickups, state.powerups, state.grenades, state.events);
     hashes.push(fnv1a(writtenBytes(w)));
   }
-  return { hashes, kills, monsterKills, pickups, buys, explosions, headshots, streaks, powerups, log: recorded };
+  return { hashes, kills, monsterKills, pickups, buys, explosions, headshots, streaks, powerups, multiKills, log: recorded };
 }
 
 describe("replay determinism", () => {
@@ -121,6 +124,7 @@ describe("replay determinism", () => {
     expect(recorded.headshots).toBeGreaterThan(0);
     expect(recorded.streaks).toBeGreaterThan(0);
     expect(recorded.powerups).toBeGreaterThan(0);
+    expect(recorded.multiKills).toBeGreaterThan(0);
     expect(replayed.hashes).toEqual(recorded.hashes);
   });
 });

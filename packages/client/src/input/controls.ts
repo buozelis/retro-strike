@@ -17,6 +17,8 @@ export interface Controls {
   pendingThrow: boolean;
   /** H was pressed; the game loop flips tip visibility and clears this. */
   toggleTips: boolean;
+  /** V was pressed; the game loop mutes or unmutes the announcer and clears this. */
+  toggleVoice: boolean;
 }
 
 const BUY_KEYS: Record<string, number> = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Digit6: 6, Digit7: 7 };
@@ -33,6 +35,7 @@ export function createControls(canvas: HTMLCanvasElement, onLockChange: (locked:
     pendingBuy: 0,
     pendingThrow: false,
     toggleTips: false,
+    toggleVoice: false,
   };
 
   document.addEventListener("pointerlockchange", () => {
@@ -62,6 +65,7 @@ export function createControls(canvas: HTMLCanvasElement, onLockChange: (locked:
     else if (e.code === "KeyM") c.minimapOn = !c.minimapOn;
     else if (e.code === "KeyG") c.pendingThrow = true;
     else if (e.code === "KeyH") c.toggleTips = true;
+    else if (e.code === "KeyV") c.toggleVoice = true;
     else if (c.shopOpen && e.code in BUY_KEYS) {
       c.pendingBuy = BUY_KEYS[e.code] as number;
       c.shopOpen = false;

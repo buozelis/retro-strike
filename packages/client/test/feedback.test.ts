@@ -3,13 +3,18 @@ import { describe, expect, it } from "vitest";
 import {
   announce,
   ANNOUNCE_MS,
+  BIG_MULTI_KILL,
+  BIG_STREAK,
   boostSecondsLeft,
   createFeedback,
   currentAnnouncement,
+  currentToast,
   feedbackEvents,
   HEADSHOT_MS,
   MAX_QUEUED,
   POWERUP_DURATION_MS,
+  showToast,
+  TOAST_MS,
 } from "../src/game/feedback";
 import { createHud } from "../src/render/hud";
 import { DAMAGE_BOOST_TINT, PROTECTED_TINT, remoteTint, tintForPlayer } from "../src/render/player-sprite";
@@ -27,10 +32,10 @@ function run(events: MatchEvent[], nowMs = 1000) {
 
 describe("announcer", () => {
   it("names other players' streaks and just the title for the local player", () => {
-    const { fb, hud } = run([ev(EventKind.Streak, 2, 0, 5)]);
-    expect(currentAnnouncement(fb.announcer, 1000)).toEqual({ text: "BOB: RAMPAGE", kind: "streak" });
-    expect(hud.feed.map((f) => f.text)).toEqual(["BOB: RAMPAGE"]);
-    expect(currentAnnouncement(run([ev(EventKind.Streak, 1, 0, 2)]).fb.announcer, 1000)?.text).toBe("DOUBLE KILL");
+    const { fb, hud } = run([ev(EventKind.Streak, 2, 0, BIG_STREAK)]);
+    expect(currentAnnouncement(fb.announcer, 1000)).toEqual({ text: "BOB: UNSTOPPABLE", kind: "streak" });
+    expect(hud.feed.map((f) => f.text)).toEqual(["BOB: UNSTOPPABLE"]);
+    expect(currentAnnouncement(run([ev(EventKind.Streak, 1, 0, 3)]).fb.announcer, 1000)?.text).toBe("KILLING SPREE");
   });
 
   it("announces shutdowns with the bounty and pays the local killer", () => {
@@ -46,10 +51,10 @@ describe("announcer", () => {
   });
 
   it("queues announcements so each shows for ANNOUNCE_MS, dropping the oldest beyond MAX_QUEUED", () => {
-    const { fb } = run([ev(EventKind.Shutdown, 1, 3, 5), ev(EventKind.Streak, 2, 0, 5)]);
+    const { fb } = run([ev(EventKind.Shutdown, 1, 3, 5), ev(EventKind.Streak, 2, 0, 15)]);
     expect(currentAnnouncement(fb.announcer, 1000)?.kind).toBe("shutdown");
     expect(currentAnnouncement(fb.announcer, 1000 + ANNOUNCE_MS - 1)?.kind).toBe("shutdown");
-    expect(currentAnnouncement(fb.announcer, 1000 + ANNOUNCE_MS)?.text).toBe("BOB: RAMPAGE");
+    expect(currentAnnouncement(fb.announcer, 1000 + ANNOUNCE_MS)?.text).toBe("BOB: GODLIKE");
     expect(currentAnnouncement(fb.announcer, 1000 + ANNOUNCE_MS * 2)).toBeNull();
 
     for (let i = 0; i < MAX_QUEUED + 3; i++) announce(fb.announcer, { text: `${i}`, kind: "streak" }, 9000);
@@ -58,14 +63,44 @@ describe("announcer", () => {
   });
 
   it("keeps others' small streaks in the feed only, so big servers don't spam the centre", () => {
-    const { fb, hud } = run([ev(EventKind.Streak, 2, 0, 3), ev(EventKind.Streak, 1, 0, 2)]);
-    expect(currentAnnouncement(fb.announcer, 1000)?.text).toBe("DOUBLE KILL");
+    const { fb, hud } = run([ev(EventKind.Streak, 2, 0, 7), ev(EventKind.Streak, 1, 0, 3)]);
+    expect(currentAnnouncement(fb.announcer, 1000)?.text).toBe("KILLING SPREE");
     expect(fb.announcer.queue).toHaveLength(0);
-    expect(hud.feed.map((f) => f.text)).toContain("BOB: KILLING SPREE");
+    expect(hud.feed.map((f) => f.text)).toContain("BOB: DOMINATING");
+  });
+
+  it("announces the local player's multi-kills and only others' MONSTER KILLs", () => {
+    const mine = run([ev(EventKind.MultiKill, 1, 0, 2)]);
+    expect(currentAnnouncement(mine.fb.announcer, 1000)).toEqual({ text: "DOUBLE KILL", kind: "multikill" });
+    expect(mine.hud.feed.map((f) => f.text)).toEqual(["ME: DOUBLE KILL"]);
+
+    const small = run([ev(EventKind.MultiKill, 2, 0, BIG_MULTI_KILL - 1)]);
+    expect(currentAnnouncement(small.fb.announcer, 1000)).toBeNull();
+    expect(small.hud.feed.map((f) => f.text)).toEqual(["BOB: ULTRA KILL"]);
+
+    const big = run([ev(EventKind.MultiKill, 2, 0, 8)]);
+    expect(currentAnnouncement(big.fb.announcer, 1000)?.text).toBe("BOB: MONSTER KILL");
+    expect(currentAnnouncement(run([ev(EventKind.MultiKill, 1, 0, 9)]).fb.announcer, 1000)?.text).toBe("MONSTER KILL");
+  });
+
+  it("announces first blood to everyone", () => {
+    const mine = run([ev(EventKind.FirstBlood, 1, 2)]);
+    expect(currentAnnouncement(mine.fb.announcer, 1000)).toEqual({ text: "FIRST BLOOD", kind: "firstblood" });
+    const other = run([ev(EventKind.FirstBlood, 2, 3)]);
+    expect(currentAnnouncement(other.fb.announcer, 1000)?.text).toBe("BOB DREW FIRST BLOOD");
+    expect(other.hud.feed.map((f) => f.text)).toEqual(["BOB drew first blood on ANN"]);
+  });
+
+  it("shows a toast for TOAST_MS", () => {
+    const fb = createFeedback();
+    expect(currentToast(fb, 0)).toBeNull();
+    showToast(fb, "VOICE OFF", 1000);
+    expect(currentToast(fb, 1000 + TOAST_MS - 1)).toBe("VOICE OFF");
+    expect(currentToast(fb, 1000 + TOAST_MS)).toBeNull();
   });
 
   it("does not touch the Vinted gift banner", () => {
-    const { hud } = run([ev(EventKind.Streak, 2, 0, 2)]);
+    const { hud } = run([ev(EventKind.Streak, 2, 0, 3)]);
     expect(hud.banner).toBe("");
   });
 });

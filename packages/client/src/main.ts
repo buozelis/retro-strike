@@ -1,6 +1,7 @@
 import { ARENA, DropKind, EventKind, gunOf, MonsterKind, TICK_MS, type PlayerInput, type SnapshotMsg } from "@rs/shared";
 import { feedbackSfx, sfx, unlockAudio } from "./audio/sfx";
-import { createFeedback, feedbackEvents } from "./game/feedback";
+import { initVoice, speakLine, toggleVoice, voiceLineFor } from "./audio/voice";
+import { createFeedback, feedbackEvents, showToast } from "./game/feedback";
 import { createControls, requestLock, sampleInput } from "./input/controls";
 import { startSession, tickSession, type Session } from "./game/session";
 import { addExplosion, explosionProgress, pruneExplosions, type Explosion } from "./game/explosions";
@@ -72,6 +73,7 @@ let tipsForced: boolean | null = null;
 
 const controls = createControls(canvas, (locked) => setPauseVisible(session?.localId != null && !locked));
 setupSettings((value) => (controls.sensitivity = value));
+initVoice();
 canvas.addEventListener("click", () => session?.localId != null && requestLock(canvas));
 document.getElementById("pause")?.addEventListener("click", () => requestLock(canvas));
 
@@ -79,7 +81,8 @@ function onSnapshot(s: Session, msg: SnapshotMsg): void {
   const now = performance.now();
   hudEvents(hud, msg.events, s.localId, s.names, msg.tick, now);
   feedbackEvents(feedback, hud, msg.events, s.localId, s.names, now);
-  feedbackSfx(msg.events, s.localId);
+  const line = voiceLineFor(msg.events, s.localId);
+  feedbackSfx(msg.events, s.localId, line !== null && speakLine(line, now));
   let remoteShots = 0;
   for (const e of msg.events) {
     if (e.kind === EventKind.Shot) {
@@ -247,6 +250,10 @@ function frame(now: number): void {
     if (controls.toggleTips) {
       controls.toggleTips = false;
       tipsForced = tipFor(now, joinedAtMs, shopOpenedOnce, tipsForced) === null;
+    }
+    if (controls.toggleVoice) {
+      controls.toggleVoice = false;
+      showToast(feedback, toggleVoice() ? "VOICE ON" : "VOICE OFF", now);
     }
     const tip = tipFor(now, joinedAtMs, shopOpenedOnce, tipsForced);
     if (tip !== null && s.self?.alive && !shopShown) drawTip(renderer, tip);

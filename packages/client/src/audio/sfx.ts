@@ -1,4 +1,5 @@
 import { EventKind, type MatchEvent } from "@rs/shared";
+import { BIG_STREAK } from "../game/feedback";
 
 /** Synthesized sound effects (no audio files). Call `unlockAudio` from a user gesture. */
 let ctx: AudioContext | null = null;
@@ -109,14 +110,17 @@ export const sfx = {
   },
 };
 
-/** Sounds for streak, shutdown, headshot and power-up events. */
-/** At most one fanfare and one shutdown sound per snapshot; others' small streaks are silent. */
-export function feedbackSfx(events: readonly MatchEvent[], localId: number | null): void {
+/**
+ * Sounds for streak, shutdown, headshot and power-up events. At most one fanfare and one shutdown
+ * sound per snapshot; others' small streaks are silent, and `voiced` (the announcer spoke for this
+ * snapshot) replaces the fanfare.
+ */
+export function feedbackSfx(events: readonly MatchEvent[], localId: number | null, voiced = false): void {
   let fanfare = false;
   let shutdown = false;
   for (const e of events) {
     if (e.kind === EventKind.Headshot && e.a === localId) sfx.headshot();
-    else if (e.kind === EventKind.Streak && (e.a === localId || e.value >= 5)) fanfare = true;
+    else if (e.kind === EventKind.Streak && !voiced && (e.a === localId || e.value >= BIG_STREAK)) fanfare = true;
     else if (e.kind === EventKind.Shutdown && (e.a === localId || e.b === localId)) shutdown = true;
     else if (e.kind === EventKind.Powerup && e.a === localId) sfx.powerup();
   }

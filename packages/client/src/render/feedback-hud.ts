@@ -1,5 +1,5 @@
 import { PowerupKind, type SnapshotPlayer } from "@rs/shared";
-import { boostSecondsLeft, currentAnnouncement, type Feedback } from "../game/feedback";
+import { boostSecondsLeft, currentAnnouncement, currentToast, type Announcement, type Feedback } from "../game/feedback";
 import { CHAR_H, drawText, fillRect, textWidth } from "./font";
 import { pal, PALETTE32, Ramp } from "./palette";
 import { SCREEN_H, SCREEN_W, type Renderer } from "./raycaster";
@@ -8,9 +8,16 @@ import { SCREEN_H, SCREEN_W, type Renderer } from "./raycaster";
 const ANNOUNCE_Y = 72;
 /** Above the money readout in the bottom-left corner. */
 const BOOSTS_BOTTOM = SCREEN_H - CHAR_H * 4 - 14;
+/** Under the PROTECTED label, above the tips. */
+const TOAST_Y = SCREEN_H / 2 + 32;
 
-const STREAK_TEXT = pal(Ramp.Orange, 15);
-const SHUTDOWN_TEXT = pal(Ramp.Red, 15);
+const ANNOUNCE_TEXT: Record<Announcement["kind"], number> = {
+  streak: pal(Ramp.Orange, 15),
+  multikill: pal(Ramp.Yellow, 15),
+  firstblood: pal(Ramp.Red, 15),
+  shutdown: pal(Ramp.Red, 15),
+};
+const TOAST_TEXT = pal(Ramp.Yellow, 14);
 const ANNOUNCE_BG = PALETTE32[pal(Ramp.Gray, 1)] as number;
 const HEADSHOT = pal(Ramp.Red, 14);
 const HEADSHOT_PIXEL = PALETTE32[HEADSHOT] as number;
@@ -29,7 +36,15 @@ function drawAnnouncement(r: Renderer, fb: Feedback, nowMs: number): void {
   const scale = textWidth(a.text, 2) <= SCREEN_W - 12 ? 2 : 1;
   const w = textWidth(a.text, scale);
   fillRect(r, Math.round((SCREEN_W - w) / 2) - 4, ANNOUNCE_Y - 3, w + 8, CHAR_H * scale + 5, ANNOUNCE_BG);
-  drawCentered(r, a.text, ANNOUNCE_Y, a.kind === "streak" ? STREAK_TEXT : SHUTDOWN_TEXT, scale);
+  drawCentered(r, a.text, ANNOUNCE_Y, ANNOUNCE_TEXT[a.kind], scale);
+}
+
+function drawToast(r: Renderer, fb: Feedback, nowMs: number): void {
+  const text = currentToast(fb, nowMs);
+  if (text === null) return;
+  const w = textWidth(text);
+  fillRect(r, Math.round((SCREEN_W - w) / 2) - 3, TOAST_Y - 2, w + 5, CHAR_H + 3, ANNOUNCE_BG);
+  drawCentered(r, text, TOAST_Y, TOAST_TEXT);
 }
 
 /** A bigger red X than the normal hit marker, plus a HEADSHOT label under the crosshair. */
@@ -72,4 +87,5 @@ export function drawFeedback(r: Renderer, fb: Feedback, self: SnapshotPlayer | n
     drawBoosts(r, fb, self, nowMs);
   }
   drawAnnouncement(r, fb, nowMs);
+  drawToast(r, fb, nowMs);
 }

@@ -12,6 +12,7 @@ export const TIPS: readonly string[] = [
   "AIM FOR THE CENTRE FOR HEADSHOTS",
   "GRAB GLOWING ORBS FOR 2X DAMAGE OR SPEED",
   "SHUT DOWN A KILL STREAK FOR A BOUNTY",
+  "V MUTES THE ANNOUNCER",
 ];
 export const TIP_MS = 5000;
 export const INTRO_MS = 60_000;

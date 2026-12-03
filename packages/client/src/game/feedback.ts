@@ -1,8 +1,19 @@
-import { EventKind, isMonsterId, POWERUP_DURATION_TICKS, PowerupKind, STREAK_NAMES, TICK_MS, type MatchEvent } from "@rs/shared";
+import {
+  EventKind,
+  isMonsterId,
+  multiKillName,
+  POWERUP_DURATION_TICKS,
+  PowerupKind,
+  STREAK_NAMES,
+  TICK_MS,
+  type MatchEvent,
+} from "@rs/shared";
 import { gainMoney, pushFeed, type Hud } from "../render/hud";
 
-/** Others' streaks below this go to the kill feed only, so big servers don't spam the centre. */
-export const BIG_STREAK = 5;
+/** Others' streaks below this (UNSTOPPABLE) go to the kill feed only, so big servers don't spam the centre. */
+export const BIG_STREAK = 10;
+/** Likewise for others' multi-kills: only MONSTER KILL is announced centrally. */
+export const BIG_MULTI_KILL = 6;
 
 export const ANNOUNCE_MS = 2000;
 /** Pending announcements beyond this drop the oldest, so the announcer never lags far behind. */
@@ -10,10 +21,11 @@ export const MAX_QUEUED = 3;
 export const HEADSHOT_MS = 400;
 export const HEADSHOT_TAKEN_MS = 200;
 export const POWERUP_DURATION_MS = POWERUP_DURATION_TICKS * TICK_MS;
+export const TOAST_MS = 1500;
 
 export interface Announcement {
   text: string;
-  kind: "streak" | "shutdown";
+  kind: "streak" | "multikill" | "firstblood" | "shutdown";
 }
 
 export interface Announcer {
@@ -31,6 +43,9 @@ export interface Feedback {
   headshotTakenUntil: number;
   /** Local time each power-up kind (index = PowerupKind) was picked up by the local player. */
   boostStartMs: (number | null)[];
+  /** Short status line such as VOICE OFF, shown until `toastUntil`. */
+  toast: string;
+  toastUntil: number;
 }
 
 export function createFeedback(): Feedback {
@@ -39,7 +54,18 @@ export function createFeedback(): Feedback {
     headshotUntil: 0,
     headshotTakenUntil: 0,
     boostStartMs: [null, null],
+    toast: "",
+    toastUntil: 0,
   };
+}
+
+export function showToast(fb: Feedback, text: string, nowMs: number): void {
+  fb.toast = text;
+  fb.toastUntil = nowMs + TOAST_MS;
+}
+
+export function currentToast(fb: Feedback, nowMs: number): string | null {
+  return nowMs < fb.toastUntil ? fb.toast : null;
 }
 
 function advance(a: Announcer, nowMs: number): void {
@@ -88,6 +114,16 @@ export function feedbackEvents(
         announce(fb.announcer, { text: e.a === localId ? title : `${name(e.a)}: ${title}`, kind: "streak" }, nowMs);
       }
       pushFeed(hud, `${name(e.a)}: ${title}`, nowMs);
+    } else if (e.kind === EventKind.MultiKill && e.value >= 2) {
+      const title = multiKillName(e.value);
+      if (e.a === localId || e.value >= BIG_MULTI_KILL) {
+        announce(fb.announcer, { text: e.a === localId ? title : `${name(e.a)}: ${title}`, kind: "multikill" }, nowMs);
+      }
+      pushFeed(hud, `${name(e.a)}: ${title}`, nowMs);
+    } else if (e.kind === EventKind.FirstBlood) {
+      const text = e.a === localId ? "FIRST BLOOD" : `${name(e.a)} DREW FIRST BLOOD`;
+      announce(fb.announcer, { text, kind: "firstblood" }, nowMs);
+      pushFeed(hud, `${name(e.a)} drew first blood on ${name(e.b)}`, nowMs);
     } else if (e.kind === EventKind.Shutdown) {
       const bounty = e.value * 10;
       const text = e.a === localId ? `SHUT DOWN! +$${bounty}` : `${name(e.a)} SHUT DOWN ${name(e.b)} +$${bounty}`;
