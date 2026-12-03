@@ -31,6 +31,10 @@ All Technical Context unknowns resolved below. Format: Decision / Rationale / Al
   headless on the dev MacBook (Apple silicon): **p50 0.30 ms, p95 0.40 ms** per frame (scene +
   sprites + `putImageData`), 3,524 frames. Far below the 10 ms threshold, so the software
   raycaster is confirmed.
+- **Server benchmark (2026-12-03)**: `npm run bench:server -- 30`, 8 socket clients moving and
+  firing every tick: **tick p95 0.50 ms**, 0 overruns in 900 ticks (target ≤ 8.3 ms).
+- **Still to measure by hand**: `?bench=1` in Firefox and Safari on the reference machine
+  (not automatable here; Firefox is not installed and Safari needs remote automation enabled).
 
 ## R3. Map format and collision
 

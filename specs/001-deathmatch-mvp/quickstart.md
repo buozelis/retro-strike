@@ -84,7 +84,7 @@ npm test -- netcode        # integration tests with emulated 100 ms RTT, ±20 ms
 ```
 
 Expected: p95 local correction ≤ 0.25 units; no remote-player freeze > 250 ms.
-Manual check: `npm run dev -- --lag=100 --jitter=20 --spikes=0.01` and play.
+For a manual check, play on the deployed app from a remote network (real latency).
 
 ### Q7 — Performance (SC-003, constitution Principle III)
 

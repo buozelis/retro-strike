@@ -212,11 +212,11 @@ reconnect automatically; old client gets "please reload" (quickstart Q5).
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T087 [P] Implement server tick benchmark with 8 bots reporting p95 tick time (target ≤ 8.3 ms) in packages/server/tools/bench.ts
+- [X] T087 [P] Implement server tick benchmark with 8 bots reporting p95 tick time (target ≤ 8.3 ms) in packages/server/tools/bench.ts
 - [ ] T088 Run client benchmark (quickstart Q7) in Chrome, Firefox, and Safari on the reference machine; fix hot-path allocations if p95 > 16.6 ms; record numbers in specs/001-deathmatch-mvp/research.md
-- [ ] T089 [P] Complete ASSETS.md (procedural textures, player sprite, synthesized sounds: source and licence)
-- [ ] T090 [P] Write README.md with run, test, and deploy instructions linking specs/001-deathmatch-mvp/quickstart.md
-- [ ] T091 Remove debug top-down view if unused and resolve all `max-lines` warnings in packages/client/src/render/debug-topdown.ts
+- [X] T089 [P] Complete ASSETS.md (procedural textures, player sprite, synthesized sounds: source and licence)
+- [X] T090 [P] Write README.md with run, test, and deploy instructions linking specs/001-deathmatch-mvp/quickstart.md
+- [X] T091 Remove debug top-down view if unused and resolve all `max-lines` warnings in packages/client/src/render/debug-topdown.ts
 - [ ] T092 Run full quickstart.md Q1–Q8 on the final Playground deployment and an 8-person 15-minute playtest (SC-002, SC-005, SC-006); record results in specs/001-deathmatch-mvp/quickstart.md
 
 ---
