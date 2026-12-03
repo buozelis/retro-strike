@@ -1,7 +1,7 @@
-import { NAME_MAX_LENGTH, RejectReason } from "@rs/shared";
+import { MAX_PLAYERS, NAME_MAX_LENGTH, RejectReason } from "@rs/shared";
 
 const REJECT_TEXT: Record<number, string> = {
-  [RejectReason.ServerFull]: "Server full (8 players). Try again in a bit.",
+  [RejectReason.ServerFull]: `Server full (${MAX_PLAYERS} players). Try again in a bit.`,
   [RejectReason.VersionMismatch]: "New version available, please reload the page.",
   [RejectReason.InvalidName]: "Please choose a different name.",
   [RejectReason.RateLimit]: "Disconnected for sending too much data.",

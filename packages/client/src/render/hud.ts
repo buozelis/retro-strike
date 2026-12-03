@@ -2,7 +2,7 @@ import { EventKind, gunOf, isMonsterId, KILL_REWARD, RESPAWN_TICKS, TICK_MS, typ
 import { CHAR_H, drawText, fillRect, textWidth } from "./font";
 import { pal, PALETTE32, Ramp, TRANSPARENT } from "./palette";
 import { SCREEN_H, SCREEN_W, type Renderer } from "./raycaster";
-import { FLASH_SPRITE, GUN_SPRITES, type Bitmap } from "./weapon-sprite";
+import { FLASH_SPRITE, GRENADE_ICON_SPRITE, GUN_SPRITES, type Bitmap } from "./weapon-sprite";
 
 const FEED_MS = 4000;
 const FEED_MAX = 4;
@@ -149,6 +149,11 @@ export function drawHud(r: Renderer, hud: Hud, self: SnapshotPlayer | null, tick
     const ammo = self.reloading ? "RELOAD" : `${self.ammo}/${gun.magazine}`;
     drawText(r, ammo, SCREEN_W - textWidth(ammo, 2) - 4, bottom, self.ammo === 0 || self.reloading ? RED : WHITE, 2);
     drawText(r, gun.name, SCREEN_W - textWidth(gun.name) - 4, bottom - CHAR_H - 1, GRAY);
+    const grenades = `X${self.grenades}`;
+    const grenadesX = SCREEN_W - textWidth(grenades) - 4;
+    const grenadesY = bottom - CHAR_H * 2 - 4;
+    blit(r, GRENADE_ICON_SPRITE, grenadesX - GRENADE_ICON_SPRITE.width - 1, grenadesY - 1, 1);
+    drawText(r, grenades, grenadesX, grenadesY, self.grenades > 0 ? WHITE : GRAY);
     const money = `$${self.money}`;
     drawText(r, money, 6, bottom - CHAR_H * 2 - 2, MONEY, 2);
     if (nowMs < hud.moneyUntil) drawText(r, `+$${hud.moneyGain}`, 8 + textWidth(money, 2), bottom - CHAR_H * 2 + 4, MONEY);

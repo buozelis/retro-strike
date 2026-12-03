@@ -106,7 +106,7 @@ describe("limits over a real socket", () => {
     }
   });
 
-  it("refuses the 13th socket with HTTP 503", async () => {
+  it("refuses the 25th socket with HTTP 503", async () => {
     server = await startServer({ port: 0, clientDist: "/nonexistent", log: silentLogger });
     for (let i = 0; i < MAX_SOCKETS; i++) sockets.push((await connectClient(server.port)).socket);
     const status = await new Promise<number>((resolve) => {

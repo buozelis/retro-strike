@@ -55,8 +55,9 @@ function traceShot(state: MatchState, shooter: PlayerState, yaw: number, rewound
 
 /**
  * Damages a player; armor absorbs up to half. At 0 health they die: a player attacker scores a
- * kill and takes the victim's wallet plus the kill reward, a monster attacker
- * (`attackerId` ≥ MONSTER_ID_BASE) scores and takes nothing.
+ * kill and takes the victim's wallet plus the kill reward; a monster attacker
+ * (`attackerId` ≥ MONSTER_ID_BASE), the victim themself (own grenade), or a player who has
+ * left scores and takes nothing.
  */
 export function damagePlayer(state: MatchState, victim: PlayerState, attackerId: number, damage: number): void {
   const absorbed = Math.min(victim.armor, Math.floor(damage / 2));
@@ -70,7 +71,7 @@ export function damagePlayer(state: MatchState, victim: PlayerState, attackerId:
   victim.respawnAtTick = state.tick + RESPAWN_TICKS;
   cancelReload(victim);
   victim.deaths++;
-  const killer = isMonsterId(attackerId) ? undefined : findPlayer(state, attackerId);
+  const killer = isMonsterId(attackerId) || attackerId === victim.id ? undefined : findPlayer(state, attackerId);
   if (killer) {
     killer.kills++;
     addMoney(killer, victim.money + KILL_REWARD);
@@ -79,14 +80,14 @@ export function damagePlayer(state: MatchState, victim: PlayerState, attackerId:
   state.events.push({ kind: EventKind.Kill, a: attackerId, b: victim.id, value: 0 });
 }
 
-function damageMonster(state: MatchState, monster: MonsterState, attacker: PlayerState, damage: number): void {
+export function damageMonster(state: MatchState, monster: MonsterState, attackerId: number, damage: number): void {
   monster.health = Math.max(0, monster.health - damage);
-  state.events.push({ kind: EventKind.Hit, a: attacker.id, b: monster.id, value: damage });
+  state.events.push({ kind: EventKind.Hit, a: attackerId, b: monster.id, value: damage });
   if (monster.health > 0) return;
 
   state.monsters.splice(state.monsters.indexOf(monster), 1);
   dropMoney(state, monster.x, monster.y);
-  state.events.push({ kind: EventKind.Kill, a: attacker.id, b: monster.id, value: 0 });
+  state.events.push({ kind: EventKind.Kill, a: attackerId, b: monster.id, value: 0 });
 }
 
 /**
@@ -114,6 +115,6 @@ export function resolveShot(state: MatchState, shooter: PlayerState, rewound?: T
     const target = hitTargets[i] as Target;
     const damage = hitDamage[i] as number;
     if ("life" in target) damagePlayer(state, target, shooter.id, damage);
-    else damageMonster(state, target, shooter, damage);
+    else damageMonster(state, target, shooter.id, damage);
   }
 }

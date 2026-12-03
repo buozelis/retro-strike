@@ -102,7 +102,7 @@ function handleSnapshot(session: Session, msg: SnapshotMsg): void {
   session.tick = msg.tick;
   session.players = msg.players;
   session.armorMask = msg.armorMask;
-  pushSnapshot(session.snapshots, performance.now(), msg.tick, msg.players, msg.monsters, msg.drops);
+  pushSnapshot(session.snapshots, performance.now(), msg.tick, msg.players, msg.monsters, msg.drops, msg.grenades);
   const self = msg.players.find((p) => p.id === session.localId) ?? null;
   session.self = self;
   if (self) reconcile(session.prediction, self, msg.ackInputSeq);

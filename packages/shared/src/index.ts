@@ -14,6 +14,7 @@ export * from "./sim/weapons";
 export * from "./sim/economy";
 export * from "./sim/monsters";
 export * from "./sim/vitals";
+export * from "./sim/grenades";
 export * from "./sim/combat";
 export * from "./sim/spawn";
 export * from "./sim/step";

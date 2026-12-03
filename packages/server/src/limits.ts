@@ -6,8 +6,8 @@ export const FLOOD_MESSAGES_PER_SECOND = 180;
 export const FLOOD_SECONDS = 2;
 export const MALFORMED_MAX = 10;
 export const MALFORMED_WINDOW_MS = 10_000;
-/** 8 players plus 4 sockets of headroom (joining, reconnecting). */
-export const MAX_SOCKETS = 12;
+/** 16 players plus 8 sockets of headroom (joining, reconnecting). */
+export const MAX_SOCKETS = 24;
 
 export type RateVerdict = "accept" | "drop" | "kick";
 

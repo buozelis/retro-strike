@@ -1,4 +1,4 @@
-import { INTERP_DELAY_MS, TICK_MS, yawDelta, type SnapshotDrop, type SnapshotMonster, type SnapshotPlayer } from "@rs/shared";
+import { INTERP_DELAY_MS, TICK_MS, yawDelta, type SnapshotDrop, type SnapshotGrenade, type SnapshotMonster, type SnapshotPlayer } from "@rs/shared";
 
 const MAX_SNAPSHOTS = 16;
 /** Jumps longer than this (respawn) are not interpolated. */
@@ -9,6 +9,7 @@ interface BufferedSnapshot {
   players: SnapshotPlayer[];
   monsters: SnapshotMonster[];
   drops: SnapshotDrop[];
+  grenades: SnapshotGrenade[];
 }
 
 export interface SnapshotBuffer {
@@ -31,6 +32,8 @@ export interface MonsterView {
   y: number;
 }
 
+export type GrenadeView = MonsterView;
+
 export function createSnapshotBuffer(): SnapshotBuffer {
   return { entries: [], clockOffsetMs: null };
 }
@@ -42,6 +45,7 @@ export function pushSnapshot(
   players: SnapshotPlayer[],
   monsters: SnapshotMonster[] = [],
   drops: SnapshotDrop[] = [],
+  grenades: SnapshotGrenade[] = [],
 ): void {
   const serverTimeMs = tick * TICK_MS;
   const sample = receivedAtMs - serverTimeMs;
@@ -51,7 +55,7 @@ export function pushSnapshot(
 
   const last = buf.entries[buf.entries.length - 1];
   if (last && serverTimeMs <= last.serverTimeMs) return;
-  buf.entries.push({ serverTimeMs, players, monsters, drops });
+  buf.entries.push({ serverTimeMs, players, monsters, drops, grenades });
   if (buf.entries.length > MAX_SNAPSHOTS) buf.entries.shift();
 }
 
@@ -118,26 +122,48 @@ export function sampleRemotes(buf: SnapshotBuffer, t: number, excludeId: number 
   return count;
 }
 
-/** Like `sampleRemotes`, for monsters. A monster appears and disappears with the snapshot it is in. */
-export function sampleMonsters(buf: SnapshotBuffer, t: number, out: MonsterView[]): number {
-  const { a, b, alpha } = findBracket(buf, t);
-  if (!a || !b) return 0;
-  const shown = alpha < 1 ? a : b;
+/** Writes `shown` into `out`, each lerped towards its match in `next` by `k`. */
+function lerpEntities(shown: readonly SnapshotDrop[], next: readonly SnapshotDrop[] | null, k: number, out: MonsterView[]): number {
   let count = 0;
-  for (const m of shown.monsters) {
+  for (const m of shown) {
     let view = out[count];
     if (!view) {
       view = { id: 0, x: 0, y: 0 };
       out[count] = view;
     }
     count++;
-    const next = shown === a ? b.monsters.find((n) => n.id === m.id) : undefined;
-    const k = next ? alpha : 0;
+    const n = next?.find((e) => e.id === m.id);
+    const f = n ? k : 0;
     view.id = m.id;
-    view.x = m.x + ((next?.x ?? m.x) - m.x) * k;
-    view.y = m.y + ((next?.y ?? m.y) - m.y) * k;
+    view.x = m.x + ((n?.x ?? m.x) - m.x) * f;
+    view.y = m.y + ((n?.y ?? m.y) - m.y) * f;
   }
   return count;
+}
+
+/** Like `sampleRemotes`, for monsters. A monster appears and disappears with the snapshot it is in. */
+export function sampleMonsters(buf: SnapshotBuffer, t: number, out: MonsterView[]): number {
+  const { a, b, alpha } = findBracket(buf, t);
+  if (!a || !b) return 0;
+  const shown = alpha < 1 ? a : b;
+  return lerpEntities(shown.monsters, shown === a ? b.monsters : null, alpha, out);
+}
+
+/** Like `sampleMonsters`, for live thrown grenades. */
+export function sampleGrenades(buf: SnapshotBuffer, t: number, out: GrenadeView[]): number {
+  const { a, b, alpha } = findBracket(buf, t);
+  if (!a || !b) return 0;
+  const shown = alpha < 1 ? a : b;
+  return lerpEntities(shown.grenades, shown === a ? b.grenades : null, alpha, out);
+}
+
+/** Newest buffered position of grenade `id` (it is gone from the snapshot it explodes in). */
+export function lastGrenadePosition(buf: SnapshotBuffer, id: number): SnapshotGrenade | null {
+  for (let i = buf.entries.length - 1; i >= 0; i--) {
+    const g = (buf.entries[i] as BufferedSnapshot).grenades.find((e) => e.id === id);
+    if (g) return g;
+  }
+  return null;
 }
 
 /** Money drops as of server time `t`. */

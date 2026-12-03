@@ -1,6 +1,6 @@
-import type { SnapshotPlayer } from "@rs/shared";
+import { MAX_PLAYERS, type SnapshotPlayer } from "@rs/shared";
 import { describe, expect, it } from "vitest";
-import { sortScoreboard } from "../src/ui/scoreboard";
+import { scoreboardBottom, sortScoreboard } from "../src/ui/scoreboard";
 
 const p = (id: number, kills: number, deaths: number): SnapshotPlayer => ({
   id,
@@ -23,5 +23,9 @@ describe("sortScoreboard", () => {
   it("sorts by kills descending, then deaths ascending, then id", () => {
     const sorted = sortScoreboard([p(1, 2, 5), p(2, 5, 1), p(3, 2, 1), p(4, 2, 1)]);
     expect(sorted.map((x) => x.id)).toEqual([2, 3, 4, 1]);
+  });
+
+  it("fits a full server above the HUD text", () => {
+    expect(scoreboardBottom(MAX_PLAYERS)).toBeLessThanOrEqual(160);
   });
 });

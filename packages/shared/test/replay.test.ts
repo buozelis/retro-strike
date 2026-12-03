@@ -15,7 +15,7 @@ type InputLog = Map<number, PlayerInput[]>[];
 /**
  * Scripted bots: even ids aim at the nearest living opponent or monster; odd ids head for the
  * nearest money drop or available armor pickup when there is one. Noise, wandering, fire,
- * occasional buys (guns and potions), dropped inputs.
+ * occasional buys (every shop item) and grenade throws, dropped inputs.
  */
 function scriptInputs(state: MatchState, rng: { rngState: number }): Map<number, PlayerInput[]> {
   const inputs = new Map<number, PlayerInput[]>();
@@ -47,8 +47,8 @@ function scriptInputs(state: MatchState, rng: { rngState: number }): Map<number,
         yaw: yaw >= Math.PI ? yaw - 2 * Math.PI : yaw < -Math.PI ? yaw + 2 * Math.PI : yaw,
         fire: nextInt(rng, 4) !== 0,
         reload: nextInt(rng, 300) === 0,
-        throwGrenade: false,
-        buy: nextInt(rng, 100) === 0 ? 1 + nextInt(rng, 4) : 0,
+        throwGrenade: nextInt(rng, 40) === 0,
+        buy: nextInt(rng, 60) === 0 ? 1 + nextInt(rng, 7) : 0,
       },
     ]);
   }
@@ -63,6 +63,7 @@ interface RunResult {
   /** Money and armor pickups. */
   pickups: number;
   buys: number;
+  explosions: number;
   log: InputLog;
 }
 
@@ -77,6 +78,7 @@ function run(log?: InputLog): RunResult {
   let monsterKills = 0;
   let pickups = 0;
   let buys = 0;
+  let explosions = 0;
   for (let t = 0; t < TICKS; t++) {
     const inputs = log ? (log[t] as Map<number, PlayerInput[]>) : scriptInputs(state, rng);
     recorded.push(inputs);
@@ -86,21 +88,23 @@ function run(log?: InputLog): RunResult {
       else if (e.kind === EventKind.Kill) kills++;
       else if (e.kind === EventKind.Pickup || e.kind === EventKind.Armor) pickups++;
       else if (e.kind === EventKind.Buy) buys++;
+      else if (e.kind === EventKind.Explode) explosions++;
     }
     encodeSnapshot(w, state.tick, 0, 0, state.players, state.monsters, state.drops, state.armorPickups, state.grenades, state.events);
     hashes.push(fnv1a(writtenBytes(w)));
   }
-  return { hashes, kills, monsterKills, pickups, buys, log: recorded };
+  return { hashes, kills, monsterKills, pickups, buys, explosions, log: recorded };
 }
 
 describe("replay determinism", () => {
-  it("replaying a recorded 8-player input log gives identical snapshots every tick", () => {
+  it("replaying a recorded full-match input log gives identical snapshots every tick", () => {
     const recorded = run();
     const replayed = run(recorded.log);
     expect(recorded.kills).toBeGreaterThan(5);
     expect(recorded.monsterKills).toBeGreaterThan(0);
     expect(recorded.pickups).toBeGreaterThan(0);
     expect(recorded.buys).toBeGreaterThan(0);
+    expect(recorded.explosions).toBeGreaterThan(0);
     expect(replayed.hashes).toEqual(recorded.hashes);
   });
 });

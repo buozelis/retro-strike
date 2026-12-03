@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_PLAYERS } from "../src/constants";
 import { ARENA } from "../src/map/arena";
 import { isSolidAt, parseMap, tileAt } from "../src/map/map";
 
@@ -23,8 +24,8 @@ describe("parseMap", () => {
     expect(ARENA.monsterSpawns.length).toBeGreaterThanOrEqual(8);
   });
 
-  it("the desert map has 8 spawns, 4 armor pickups, and every floor tile is reachable", () => {
-    expect([ARENA.width, ARENA.height, ARENA.spawns.length, ARENA.armorSpawns.length]).toEqual([32, 32, 8, 4]);
+  it("the desert map has 16 spawns, 4 armor pickups, and every floor tile is reachable", () => {
+    expect([ARENA.width, ARENA.height, ARENA.spawns.length, ARENA.armorSpawns.length]).toEqual([32, 32, 16, 4]);
     const floor = (x: number, y: number) => tileAt(ARENA, x, y) === 0;
     const start = ARENA.spawns[0]!;
     const seen = new Set([`${Math.floor(start.x)},${Math.floor(start.y)}`]);
@@ -57,9 +58,14 @@ describe("parseMap", () => {
 });
 
 describe("ARENA", () => {
-  it("has at least 8 spawn points, all on floor", () => {
-    expect(ARENA.spawns.length).toBeGreaterThanOrEqual(8);
-    for (const s of ARENA.spawns) expect(isSolidAt(ARENA, s.x, s.y)).toBe(false);
+  it("has a spawn point per player, each on floor facing open floor and not next to another spawn", () => {
+    expect(ARENA.spawns.length).toBeGreaterThanOrEqual(MAX_PLAYERS);
+    for (const s of ARENA.spawns) {
+      expect(isSolidAt(ARENA, s.x, s.y)).toBe(false);
+      expect(isSolidAt(ARENA, s.x + Math.cos(s.yaw), s.y + Math.sin(s.yaw))).toBe(false);
+      const neighbours = ARENA.spawns.filter((o) => o !== s && Math.abs(o.x - s.x) <= 1 && Math.abs(o.y - s.y) <= 1);
+      expect(neighbours).toEqual([]);
+    }
   });
 
   it("uses at least 3 wall textures", () => {

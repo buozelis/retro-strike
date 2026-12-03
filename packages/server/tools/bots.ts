@@ -1,8 +1,8 @@
 /**
  * Headless bot clients for load, "server full", and combat testing.
- *   npm run bots -- 8                               # wander on a local server
- *   npm run bots -- 3 ws://localhost:3000/ws fire   # shoot the nearest player or monster, buy guns
- *   npm run bots -- 8 wss://host.example/ws         # deployed server
+ *   npm run bots -- 16                              # wander on a local server
+ *   npm run bots -- 3 ws://localhost:3000/ws fire   # shoot/grenade the nearest player or monster, buy
+ *   npm run bots -- 16 wss://host.example/ws        # deployed server
  */
 import {
   createWriter,
@@ -11,8 +11,10 @@ import {
   encodeInput,
   encodePong,
   EventKind,
+  GRENADE_PRICE,
   GUNS,
   isMonsterId,
+  MAX_GRENADES_CARRIED,
   MsgType,
   normalizeYaw,
   POTION_PRICE,
@@ -32,6 +34,14 @@ const shoot = process.argv[4] === "fire";
 
 type Enemy = { x: number; y: number };
 
+const GRENADE_RANGE = 6;
+const GRENADE_EVERY_TICKS = 90;
+const ITEM_NAMES: Record<number, string> = {
+  [ShopItem.Potion]: "HEALTH POTION",
+  [ShopItem.Armor]: "ARMOR",
+  [ShopItem.Grenade]: "GRENADE",
+};
+
 function nearestEnemy(players: SnapshotPlayer[], monsters: SnapshotMonster[], self: SnapshotPlayer): Enemy | null {
   let best: Enemy | null = null;
   let bestD = Infinity;
@@ -46,10 +56,14 @@ function nearestEnemy(players: SnapshotPlayer[], monsters: SnapshotMonster[], se
   return best;
 }
 
-/** A potion when hurt, else the most expensive gun the bot can afford and does not hold yet, or 0. */
+/**
+ * A potion when hurt, else the most expensive gun the bot can afford and does not hold yet, else a
+ * grenade once it holds the best gun it can afford, or 0.
+ */
 function gunToBuy(self: SnapshotPlayer): number {
   if (self.health < 50 && self.money >= POTION_PRICE) return ShopItem.Potion;
   for (let id = GUNS.length - 1; id > self.weapon; id--) if (self.money >= (GUNS[id]?.price ?? Infinity)) return id;
+  if (self.grenades < MAX_GRENADES_CARRIED && self.money >= GRENADE_PRICE) return ShopItem.Grenade;
   return 0;
 }
 
@@ -73,7 +87,9 @@ function startBot(index: number): void {
     // Wander: walk forward and turn a little each tick, or aim at the nearest enemy.
     yaw = enemy && self ? Math.atan2(enemy.y - self.y, enemy.x - self.x) : normalizeYaw(yaw + 0.05 + (seq % 90 < 10 ? 0.25 : 0));
     const strafe = enemy ? (Math.floor(seq / 45) % 2 === 0 ? 1 : -1) : 0;
-    recent.unshift({ seq: ++seq, moveForward: 1, moveRight: strafe, yaw: normalizeYaw(yaw), fire: enemy !== null, reload: false, throwGrenade: false, buy });
+    const close = enemy !== null && self !== undefined && Math.hypot(enemy.x - self.x, enemy.y - self.y) <= GRENADE_RANGE;
+    const throwGrenade = close && self.grenades > 0 && seq % GRENADE_EVERY_TICKS === index % GRENADE_EVERY_TICKS;
+    recent.unshift({ seq: ++seq, moveForward: 1, moveRight: strafe, yaw: normalizeYaw(yaw), fire: enemy !== null, reload: false, throwGrenade, buy });
     if (recent.length > 3) recent.length = 3;
     encodeInput(writer, recent);
     send();
@@ -96,7 +112,7 @@ function startBot(index: number): void {
         if (e.a !== playerId) continue;
         if (e.kind === EventKind.Kill) console.log(`${name}: killed ${isMonsterId(e.b) ? "monster" : "player"} ${e.b}`);
         else if (e.kind === EventKind.Pickup) console.log(`${name}: picked up $${e.value * 10}`);
-        else if (e.kind === EventKind.Buy) console.log(`${name}: bought ${GUNS[e.b]?.name ?? "HEALTH POTION"}`);
+        else if (e.kind === EventKind.Buy) console.log(`${name}: bought ${ITEM_NAMES[e.b] ?? GUNS[e.b]?.name ?? `item ${e.b}`}`);
         else if (e.kind === EventKind.Armor) console.log(`${name}: picked up armor`);
       }
     } else if (msg.type === MsgType.Reject) {

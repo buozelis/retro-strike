@@ -93,6 +93,40 @@ const HEAVY = [
   "..kSSssk......kSSssk..",
 ];
 
+const SNIPER = [
+  "..........kk..........",
+  ".........kwwk.........",
+  ".........kWwk.........",
+  ".........kWwk.........",
+  ".........kWwk.........",
+  "........kkWwkk........",
+  ".......kkcccckk.......",
+  ".......kwwwwwwk.......",
+  ".......kWWWWWWk.......",
+  ".......kkkkkkkk.......",
+  "........kkWwkk........",
+  "........kBWwBk........",
+  ".......kbbWwbbk.......",
+  "......kbbbWwbbbk......",
+  ".....kbbbbBBbbbbk.....",
+  ".....kbbbbbbbbbbk.....",
+  "....kssbbbbbbbbssk....",
+  "....ksssbkkkkbsssk....",
+  "...kSsssk....kSsssk...",
+  "..kSSssk......kSSssk..",
+];
+
+// HUD grenade counter icon.
+const GRENADE_ICON = [
+  ".kk..",
+  "..wk.",
+  ".kgk.",
+  "kgGgk",
+  "kGgGk",
+  "kgGgk",
+  ".kkk.",
+];
+
 const FLASH = [
   "....y..y....",
   ".y..yyyy..y.",
@@ -115,6 +149,9 @@ const COLORS: Record<string, number> = {
   S: pal(Ramp.Skin, 8),
   y: pal(Ramp.Orange, 13),
   Y: pal(Ramp.Yellow, 14),
+  c: pal(Ramp.Cyan, 12),
+  g: pal(Ramp.Olive, 9),
+  G: pal(Ramp.Olive, 5),
 };
 
 export interface Bitmap {
@@ -134,6 +171,7 @@ function bitmap(rows: string[]): Bitmap {
 }
 
 export const GUN_SPRITE = bitmap(GUN);
-/** First-person view per gun id (rifle, SMG, shotgun, heavy rifle). */
-export const GUN_SPRITES: readonly Bitmap[] = [GUN_SPRITE, bitmap(SMG), bitmap(SHOTGUN), bitmap(HEAVY)];
+/** First-person view per gun id (rifle, SMG, shotgun, heavy rifle, sniper). */
+export const GUN_SPRITES: readonly Bitmap[] = [GUN_SPRITE, bitmap(SMG), bitmap(SHOTGUN), bitmap(HEAVY), bitmap(SNIPER)];
+export const GRENADE_ICON_SPRITE = bitmap(GRENADE_ICON);
 export const FLASH_SPRITE = bitmap(FLASH);

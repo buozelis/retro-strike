@@ -70,12 +70,19 @@ ART.forEach((row, y) => {
   for (let x = 0; x < SPRITE_W; x++) PLAYER_SPRITE[x * SPRITE_H + y] = COLORS[row[x] as string] ?? TRANSPARENT;
 });
 
-const TINT_RAMPS = [Ramp.Green, Ramp.Red, Ramp.Blue, Ramp.Yellow, Ramp.Purple, Ramp.Cyan, Ramp.Orange, Ramp.Gray];
+// Skin, Floor, Stone and Brick read too close to Brown, Gray and Red, so the last four tints are
+// darkened ramps instead (shade s → s - DARK).
+const DARK = 5;
+const TINT_RAMPS: readonly { ramp: number; dark: number }[] = [
+  ...[Ramp.Green, Ramp.Red, Ramp.Blue, Ramp.Yellow, Ramp.Purple, Ramp.Cyan, Ramp.Orange, Ramp.Gray].map((ramp) => ({ ramp, dark: 0 })),
+  ...[Ramp.Pink, Ramp.Brown, Ramp.Olive, Ramp.Metal].map((ramp) => ({ ramp, dark: 0 })),
+  ...[Ramp.Red, Ramp.Blue, Ramp.Cyan, Ramp.Gray].map((ramp) => ({ ramp, dark: DARK })),
+];
 
 /** Translation tables (Doom-style) that move the green ramp to each player's colour. */
-export const TINTS: Uint8Array[] = TINT_RAMPS.map((ramp) => {
+export const TINTS: Uint8Array[] = TINT_RAMPS.map(({ ramp, dark }) => {
   const table = new Uint8Array(256);
-  for (let i = 0; i < 256; i++) table[i] = i >> 4 === Ramp.Green ? ramp * 16 + (i & 15) : i;
+  for (let i = 0; i < 256; i++) table[i] = i >> 4 === Ramp.Green ? pal(ramp, (i & 15) - dark) : i;
   return table;
 });
 

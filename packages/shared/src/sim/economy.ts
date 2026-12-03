@@ -1,4 +1,16 @@
-import { DROP_LIFETIME_TICKS, MAX_DROPS, MAX_HEALTH, MAX_MONEY, MONEY_DROP_VALUE, PICKUP_RADIUS, POTION_PRICE } from "../constants";
+import {
+  ARMOR_REFILL_PRICE,
+  DROP_LIFETIME_TICKS,
+  GRENADE_PRICE,
+  MAX_ARMOR,
+  MAX_DROPS,
+  MAX_GRENADES_CARRIED,
+  MAX_HEALTH,
+  MAX_MONEY,
+  MONEY_DROP_VALUE,
+  PICKUP_RADIUS,
+  POTION_PRICE,
+} from "../constants";
 import { EventKind, type MatchState, type PlayerState } from "./state";
 import { cancelReload } from "./weapon";
 import { GUNS, ShopItem } from "./weapons";
@@ -30,21 +42,33 @@ export function updateDrops(state: MatchState): void {
   while (state.drops.length > 0 && state.tick >= state.drops[0]!.expiresAtTick) state.drops.shift();
 }
 
+/** Price of a consumable, and whether the player can use one right now. */
+function consumable(player: PlayerState, item: number): { price: number; usable: boolean } | null {
+  if (item === ShopItem.Potion) return { price: POTION_PRICE, usable: player.health < MAX_HEALTH };
+  if (item === ShopItem.Armor) return { price: ARMOR_REFILL_PRICE, usable: player.armor < MAX_ARMOR };
+  if (item === ShopItem.Grenade) return { price: GRENADE_PRICE, usable: player.grenades < MAX_GRENADES_CARRIED };
+  return null;
+}
+
 /**
- * Buys shop item `item` (a gun id 1–3, or the health potion) when the player is alive and can
- * pay. A potion is refused at full health. Returns true on success.
+ * Buys shop item `item` (gun ids 1–4, or a potion, armor refill, or grenade) when the player is
+ * alive and can pay. Consumables are refused when they would do nothing (full health, full
+ * armor, MAX_GRENADES_CARRIED grenades). Returns true on success.
  */
 export function applyBuy(state: MatchState, player: PlayerState, item: number): boolean {
   if (player.life !== "alive") return false;
-  if (item === ShopItem.Potion) {
-    if (player.health >= MAX_HEALTH || player.money < POTION_PRICE) return false;
-    player.money -= POTION_PRICE;
-    player.health = MAX_HEALTH;
+  const extra = consumable(player, item);
+  if (extra) {
+    if (!extra.usable || player.money < extra.price) return false;
+    player.money -= extra.price;
+    if (item === ShopItem.Potion) player.health = MAX_HEALTH;
+    else if (item === ShopItem.Armor) player.armor = MAX_ARMOR;
+    else player.grenades++;
     state.events.push({ kind: EventKind.Buy, a: player.id, b: item, value: 0 });
     return true;
   }
-  const gun = GUNS[item];
-  if (!gun || item === 0 || player.money < gun.price) return false;
+  const gun = item >= ShopItem.Smg && item <= ShopItem.Sniper ? GUNS[item] : undefined;
+  if (!gun || player.money < gun.price) return false;
   player.money -= gun.price;
   player.weapon = gun.id;
   player.ammo = gun.magazine;
