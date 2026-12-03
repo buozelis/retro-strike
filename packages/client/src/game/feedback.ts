@@ -1,6 +1,9 @@
 import { EventKind, isMonsterId, POWERUP_DURATION_TICKS, PowerupKind, STREAK_NAMES, TICK_MS, type MatchEvent } from "@rs/shared";
 import { gainMoney, pushFeed, type Hud } from "../render/hud";
 
+/** Others' streaks below this go to the kill feed only, so big servers don't spam the centre. */
+export const BIG_STREAK = 5;
+
 export const ANNOUNCE_MS = 2000;
 /** Pending announcements beyond this drop the oldest, so the announcer never lags far behind. */
 export const MAX_QUEUED = 3;
@@ -81,12 +84,14 @@ export function feedbackEvents(
       if (e.b === localId) fb.headshotTakenUntil = nowMs + HEADSHOT_TAKEN_MS;
     } else if (e.kind === EventKind.Streak) {
       const title = streakName(e.value);
-      announce(fb.announcer, { text: e.a === localId ? title : `${name(e.a)}: ${title}`, kind: "streak" }, nowMs);
+      if (e.a === localId || e.value >= BIG_STREAK) {
+        announce(fb.announcer, { text: e.a === localId ? title : `${name(e.a)}: ${title}`, kind: "streak" }, nowMs);
+      }
       pushFeed(hud, `${name(e.a)}: ${title}`, nowMs);
     } else if (e.kind === EventKind.Shutdown) {
       const bounty = e.value * 10;
       const text = e.a === localId ? `SHUT DOWN! +$${bounty}` : `${name(e.a)} SHUT DOWN ${name(e.b)} +$${bounty}`;
-      announce(fb.announcer, { text, kind: "shutdown" }, nowMs);
+      if (e.a === localId || e.b === localId) announce(fb.announcer, { text, kind: "shutdown" }, nowMs);
       pushFeed(hud, `${name(e.a)} shut down ${name(e.b)} +$${bounty}`, nowMs);
       if (e.a === localId) gainMoney(hud, bounty, nowMs);
     } else if (e.kind === EventKind.Powerup) {

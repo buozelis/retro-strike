@@ -35,7 +35,7 @@ describe("announcer", () => {
 
   it("announces shutdowns with the bounty and pays the local killer", () => {
     const other = run([ev(EventKind.Shutdown, 2, 3, 15)]);
-    expect(currentAnnouncement(other.fb.announcer, 1000)?.text).toBe("BOB SHUT DOWN ANN +$150");
+    expect(currentAnnouncement(other.fb.announcer, 1000)).toBeNull();
     expect(other.hud.feed.map((f) => f.text)).toEqual(["BOB shut down ANN +$150"]);
     expect(other.hud.moneyUntil).toBe(0);
 
@@ -46,15 +46,22 @@ describe("announcer", () => {
   });
 
   it("queues announcements so each shows for ANNOUNCE_MS, dropping the oldest beyond MAX_QUEUED", () => {
-    const { fb } = run([ev(EventKind.Shutdown, 2, 3, 5), ev(EventKind.Streak, 2, 0, 3)]);
+    const { fb } = run([ev(EventKind.Shutdown, 1, 3, 5), ev(EventKind.Streak, 2, 0, 5)]);
     expect(currentAnnouncement(fb.announcer, 1000)?.kind).toBe("shutdown");
     expect(currentAnnouncement(fb.announcer, 1000 + ANNOUNCE_MS - 1)?.kind).toBe("shutdown");
-    expect(currentAnnouncement(fb.announcer, 1000 + ANNOUNCE_MS)?.text).toBe("BOB: KILLING SPREE");
+    expect(currentAnnouncement(fb.announcer, 1000 + ANNOUNCE_MS)?.text).toBe("BOB: RAMPAGE");
     expect(currentAnnouncement(fb.announcer, 1000 + ANNOUNCE_MS * 2)).toBeNull();
 
     for (let i = 0; i < MAX_QUEUED + 3; i++) announce(fb.announcer, { text: `${i}`, kind: "streak" }, 9000);
     expect(fb.announcer.current?.text).toBe("0");
     expect(fb.announcer.queue.map((a) => a.text)).toEqual(["3", "4", "5"]);
+  });
+
+  it("keeps others' small streaks in the feed only, so big servers don't spam the centre", () => {
+    const { fb, hud } = run([ev(EventKind.Streak, 2, 0, 3), ev(EventKind.Streak, 1, 0, 2)]);
+    expect(currentAnnouncement(fb.announcer, 1000)?.text).toBe("DOUBLE KILL");
+    expect(fb.announcer.queue).toHaveLength(0);
+    expect(hud.feed.map((f) => f.text)).toContain("BOB: KILLING SPREE");
   });
 
   it("does not touch the Vinted gift banner", () => {

@@ -1,4 +1,4 @@
-import { ARENA } from "@rs/shared";
+import { ARENA, MAX_PLAYERS } from "@rs/shared";
 import { drawText } from "./render/font";
 import { drawMinimap } from "./render/minimap";
 import { MONSTER_SPRITE } from "./render/monster-sprite";
@@ -8,15 +8,16 @@ import { PLAYER_DEF, tintForPlayer } from "./render/player-sprite";
 import { renderScene, type Camera, type Renderer } from "./render/raycaster";
 import { drawBillboards, NO_TINT, type Billboard } from "./render/sprites";
 
-const DURATION_MS = 60_000;
-const PLAYERS = 7;
+const BENCH_ARG = Number(new URLSearchParams(location.search).get("bench"));
+const DURATION_MS = BENCH_ARG > 1 ? BENCH_ARG * 1000 : 60_000;
+const PLAYERS = MAX_PLAYERS - 1;
 const MONSTERS = 6;
 const DROPS = 16;
 const DUMMIES = PLAYERS + MONSTERS + DROPS;
 
 /**
- * `?bench=1`: renders a scripted camera path for 60 s with 7 players, 6 monsters, and 16 money
- * drops all in view plus the minimap, and reports the p95 time spent rendering one frame
+ * `?bench=1` (or `?bench=<seconds>`): renders a scripted camera path for 60 s with every other
+ * player (MAX_PLAYERS - 1), 6 monsters, and 16 money drops all in view plus the minimap, and reports the p95 time spent rendering one frame
  * (scene + sprites + minimap + blit), excluding vsync waits.
  */
 export function runBench(ctx: CanvasRenderingContext2D, r: Renderer): void {
@@ -43,7 +44,7 @@ export function runBench(ctx: CanvasRenderingContext2D, r: Renderer): void {
     cam.yaw = (t / 1000) % (Math.PI * 2);
     // Worst case: keep every dummy in the field of view, fanned out at different distances.
     dummies.forEach((d, i) => {
-      const angle = cam.yaw + (i - (DUMMIES - 1) / 2) * 0.04;
+      const angle = cam.yaw + (i - (DUMMIES - 1) / 2) * (1 / DUMMIES);
       const dist = 1.2 + i * 0.2;
       d.x = cam.x + Math.cos(angle) * dist;
       d.y = cam.y + Math.sin(angle) * dist;

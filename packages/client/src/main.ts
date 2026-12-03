@@ -80,9 +80,11 @@ function onSnapshot(s: Session, msg: SnapshotMsg): void {
   hudEvents(hud, msg.events, s.localId, s.names, msg.tick, now);
   feedbackEvents(feedback, hud, msg.events, s.localId, s.names, now);
   feedbackSfx(msg.events, s.localId);
+  let remoteShots = 0;
   for (const e of msg.events) {
-    if (e.kind === EventKind.Shot && e.a !== s.localId) sfx.remoteShot();
-    else if (e.kind === EventKind.Hit && e.a === s.localId) sfx.hit();
+    if (e.kind === EventKind.Shot) {
+      if (e.a !== s.localId) remoteShots++;
+    } else if (e.kind === EventKind.Hit && e.a === s.localId) sfx.hit();
     else if (e.kind === EventKind.Hit && e.b === s.localId) sfx.hurt();
     else if (e.kind === EventKind.Kill && e.b === s.localId) sfx.death();
     else if (e.kind === EventKind.Pickup && e.a === s.localId) sfx.pickup();
@@ -98,6 +100,7 @@ function onSnapshot(s: Session, msg: SnapshotMsg): void {
       yawSynced = false;
     }
   }
+  if (remoteShots > 0) sfx.remoteShots(remoteShots);
   if (!yawSynced && s.self?.alive) {
     controls.yaw = s.self.yaw;
     yawSynced = true;

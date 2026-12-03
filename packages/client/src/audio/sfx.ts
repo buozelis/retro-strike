@@ -5,6 +5,19 @@ let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
 let rumble: AudioBuffer | null = null;
 let master: GainNode | null = null;
+/** Sounds still playing; new low-priority sounds are skipped above MAX_VOICES (big fights). */
+let voices = 0;
+const MAX_VOICES = 16;
+
+function track(src: AudioScheduledSourceNode): void {
+  voices++;
+  src.onended = () => voices--;
+}
+
+/** Whether another sound may start; important sounds get a few extra slots. */
+export function canPlay(important: boolean): boolean {
+  return voices < (important ? MAX_VOICES + 8 : MAX_VOICES);
+}
 
 export function unlockAudio(): void {
   if (!ctx) {
@@ -35,8 +48,8 @@ function envelope(gain: GainNode, now: number, peak: number, decay: number): voi
   gain.gain.exponentialRampToValueAtTime(0.001, now + decay);
 }
 
-function playNoise(volume: number, cutoff: number, decay: number, buffer = noise): void {
-  if (!ctx || !buffer || !master) return;
+function playNoise(volume: number, cutoff: number, decay: number, buffer = noise, important = true): void {
+  if (!ctx || !buffer || !master || !canPlay(important)) return;
   const now = ctx.currentTime;
   const src = ctx.createBufferSource();
   src.buffer = buffer;
@@ -46,12 +59,13 @@ function playNoise(volume: number, cutoff: number, decay: number, buffer = noise
   const gain = ctx.createGain();
   envelope(gain, now, volume, decay);
   src.connect(filter).connect(gain).connect(master);
+  track(src);
   src.start(now);
   src.stop(now + decay);
 }
 
 function playTone(type: OscillatorType, from: number, to: number, volume: number, duration: number, delay = 0): void {
-  if (!ctx || !master) return;
+  if (!ctx || !master || !canPlay(true)) return;
   const now = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   osc.type = type;
@@ -60,13 +74,15 @@ function playTone(type: OscillatorType, from: number, to: number, volume: number
   const gain = ctx.createGain();
   envelope(gain, now, volume, duration);
   osc.connect(gain).connect(master);
+  track(osc);
   osc.start(now);
   osc.stop(now + duration);
 }
 
 export const sfx = {
   shot: () => playNoise(0.9, 2400, 0.18),
-  remoteShot: () => playNoise(0.3, 1200, 0.15),
+  /** One sound for all of a snapshot's remote shots, louder for more shooters. */
+  remoteShots: (count: number) => playNoise(Math.min(0.6, 0.2 + 0.1 * count), 1200, 0.15, noise, false),
   hit: () => playTone("square", 1400, 1800, 0.15, 0.06),
   hurt: () => playTone("sawtooth", 220, 110, 0.3, 0.15),
   death: () => playTone("square", 400, 60, 0.35, 0.6),
@@ -94,11 +110,16 @@ export const sfx = {
 };
 
 /** Sounds for streak, shutdown, headshot and power-up events. */
+/** At most one fanfare and one shutdown sound per snapshot; others' small streaks are silent. */
 export function feedbackSfx(events: readonly MatchEvent[], localId: number | null): void {
+  let fanfare = false;
+  let shutdown = false;
   for (const e of events) {
     if (e.kind === EventKind.Headshot && e.a === localId) sfx.headshot();
-    else if (e.kind === EventKind.Streak) sfx.fanfare();
-    else if (e.kind === EventKind.Shutdown) sfx.shutdown();
+    else if (e.kind === EventKind.Streak && (e.a === localId || e.value >= 5)) fanfare = true;
+    else if (e.kind === EventKind.Shutdown && (e.a === localId || e.b === localId)) shutdown = true;
     else if (e.kind === EventKind.Powerup && e.a === localId) sfx.powerup();
   }
+  if (fanfare) sfx.fanfare();
+  if (shutdown) sfx.shutdown();
 }
