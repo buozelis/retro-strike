@@ -31,6 +31,7 @@ const input = (seq: number, over: Partial<PlayerInput> = {}): PlayerInput => ({
   yaw: 0,
   fire: false,
   reload: false,
+  throwGrenade: false,
   buy: 0,
   ...over,
 });

@@ -43,6 +43,7 @@ export function respawnPlayer(state: MatchState, player: PlayerState): void {
   player.health = MAX_HEALTH;
   player.weapon = GunId.Rifle;
   player.armor = MAX_ARMOR;
+  player.grenades = 0;
   player.lastDamageTick = state.tick;
   player.ammo = GUNS[GunId.Rifle]!.magazine;
   player.respawnAtTick = null;

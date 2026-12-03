@@ -12,7 +12,7 @@ const move = (seq: number, yaw = 0): PlayerInput => ({
   moveRight: 0,
   yaw,
   fire: false,
-  reload: false, buy: 0,
+  reload: false, throwGrenade: false, buy: 0,
 });
 
 describe("step", () => {
@@ -82,7 +82,7 @@ describe("step", () => {
 });
 
 describe("step combat", () => {
-  const fire = (seq: number, yaw: number): PlayerInput => ({ seq, moveForward: 0, moveRight: 0, yaw, fire: true, reload: false, buy: 0 });
+  const fire = (seq: number, yaw: number): PlayerInput => ({ seq, moveForward: 0, moveRight: 0, yaw, fire: true, reload: false, throwGrenade: false, buy: 0 });
 
   /** Two players facing each other along row 1 of the arena, both at 25 health. */
   function duel() {

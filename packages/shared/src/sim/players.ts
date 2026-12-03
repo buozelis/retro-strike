@@ -35,6 +35,8 @@ export function addPlayer(state: MatchState, name: string): PlayerState | null {
     weapon: GunId.Rifle,
     armor: MAX_ARMOR,
     lastDamageTick: state.tick,
+    grenades: 0,
+    nextThrowTick: state.tick,
   };
   // Ids only increase, so appending keeps players sorted by id.
   state.players.push(player);

@@ -24,6 +24,18 @@ export interface PlayerState {
   armor: number;
   /** Tick of the last damage taken; health regenerates REGEN_DELAY_TICKS after it. */
   lastDamageTick: number;
+  grenades: number;
+  nextThrowTick: number;
+}
+
+export interface GrenadeState {
+  id: number;
+  ownerId: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  explodeAtTick: number;
 }
 
 /** Armor pickup at a fixed map point; available when `tick >= availableAtTick`. */
@@ -60,13 +72,14 @@ export const EventKind = {
   Pickup: 5,
   Buy: 6,
   Armor: 7,
+  Explode: 8,
 } as const;
 export type EventKind = (typeof EventKind)[keyof typeof EventKind];
 
 /**
  * shot: a=shooter. hit: a=attacker, b=victim, value=damage. kill: a=killer, b=victim.
  * respawn: a=player. pickup: a=player, b=drop, value=dollars/10. buy: a=player, b=shop item.
- * armor: a=player, b=armor pickup index.
+ * armor: a=player, b=armor pickup index. explode: a=thrower, b=grenade id.
  * Ids ≥ MONSTER_ID_BASE are monsters.
  */
 export interface MatchEvent {
@@ -83,6 +96,7 @@ export interface PlayerInput {
   yaw: number;
   fire: boolean;
   reload: boolean;
+  throwGrenade: boolean;
   /** 0 = nothing, otherwise the shop item to buy (`ShopItem`). */
   buy: number;
 }
@@ -102,6 +116,9 @@ export interface MatchState {
   nextDropId: number;
   /** One per map armor spawn, in map order. */
   armorPickups: ArmorPickup[];
+  /** Live grenades, oldest first. */
+  grenades: GrenadeState[];
+  nextGrenadeId: number;
   /** Events produced by the most recent step only. */
   events: MatchEvent[];
   /** Static map data; not part of the evolving state. */
@@ -120,6 +137,8 @@ export function createMatch(map: MapDef, seed: number): MatchState {
     drops: [],
     nextDropId: 1,
     armorPickups: map.armorSpawns.map((p) => ({ x: p.x, y: p.y, availableAtTick: 0 })),
+    grenades: [],
+    nextGrenadeId: 1,
     events: [],
     map,
   };

@@ -5,7 +5,7 @@ import { addPlayer } from "../src/sim/players";
 import { createMatch, type PlayerInput, type PlayerState } from "../src/sim/state";
 import { cancelReload, finishReload, weaponInput } from "../src/sim/weapon";
 
-const input = (fire: boolean, reload = false): PlayerInput => ({ seq: 1, moveForward: 0, moveRight: 0, yaw: 0, fire, reload, buy: 0 });
+const input = (fire: boolean, reload = false): PlayerInput => ({ seq: 1, moveForward: 0, moveRight: 0, yaw: 0, fire, reload, throwGrenade: false, buy: 0 });
 
 function player(): PlayerState {
   return addPlayer(createMatch(ARENA, 1), "p")!;

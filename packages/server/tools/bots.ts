@@ -73,7 +73,7 @@ function startBot(index: number): void {
     // Wander: walk forward and turn a little each tick, or aim at the nearest enemy.
     yaw = enemy && self ? Math.atan2(enemy.y - self.y, enemy.x - self.x) : normalizeYaw(yaw + 0.05 + (seq % 90 < 10 ? 0.25 : 0));
     const strafe = enemy ? (Math.floor(seq / 45) % 2 === 0 ? 1 : -1) : 0;
-    recent.unshift({ seq: ++seq, moveForward: 1, moveRight: strafe, yaw: normalizeYaw(yaw), fire: enemy !== null, reload: false, buy });
+    recent.unshift({ seq: ++seq, moveForward: 1, moveRight: strafe, yaw: normalizeYaw(yaw), fire: enemy !== null, reload: false, throwGrenade: false, buy });
     if (recent.length > 3) recent.length = 3;
     encodeInput(writer, recent);
     send();

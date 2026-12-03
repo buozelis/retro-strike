@@ -21,7 +21,7 @@ describe("position history", () => {
     const history = createHistory();
     const xs: number[] = [];
     for (let i = 0; i < 10; i++) {
-      step(state, new Map([[p.id, [{ seq: i + 1, moveForward: 1, moveRight: 0, yaw: p.yaw, fire: false, reload: false, buy: 0 }]]]));
+      step(state, new Map([[p.id, [{ seq: i + 1, moveForward: 1, moveRight: 0, yaw: p.yaw, fire: false, reload: false, throwGrenade: false, buy: 0 }]]]));
       recordHistory(history, state);
       xs[state.tick] = p.x + p.y * 1000;
     }

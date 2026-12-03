@@ -95,7 +95,7 @@ describe("netcode under emulated 100 ms RTT, jitter and delay spikes", () => {
         moveRight: 0,
         yaw: spawnYaw as number,
         fire: false,
-        reload: false, buy: 0,
+        reload: false, throwGrenade: false, buy: 0,
       };
       predictInput(pred, input);
       recent.unshift(input);

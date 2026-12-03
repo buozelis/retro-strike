@@ -69,6 +69,7 @@ export interface SnapshotPlayer {
   money: number;
   weapon: number;
   armor: number;
+  grenades: number;
 }
 export interface SnapshotMonster {
   id: number;
@@ -81,6 +82,8 @@ export interface SnapshotDrop {
   x: number;
   y: number;
 }
+/** A live grenade; same shape as a drop. */
+export type SnapshotGrenade = SnapshotDrop;
 export interface SnapshotMsg {
   type: typeof MsgType.Snapshot;
   tick: number;
@@ -91,6 +94,7 @@ export interface SnapshotMsg {
   drops: SnapshotDrop[];
   /** Bit i set = map armor pickup i is available. */
   armorMask: number;
+  grenades: SnapshotGrenade[];
   events: MatchEvent[];
 }
 export interface PingMsg {

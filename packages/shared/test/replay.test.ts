@@ -47,6 +47,7 @@ function scriptInputs(state: MatchState, rng: { rngState: number }): Map<number,
         yaw: yaw >= Math.PI ? yaw - 2 * Math.PI : yaw < -Math.PI ? yaw + 2 * Math.PI : yaw,
         fire: nextInt(rng, 4) !== 0,
         reload: nextInt(rng, 300) === 0,
+        throwGrenade: false,
         buy: nextInt(rng, 100) === 0 ? 1 + nextInt(rng, 4) : 0,
       },
     ]);
@@ -86,7 +87,7 @@ function run(log?: InputLog): RunResult {
       else if (e.kind === EventKind.Pickup || e.kind === EventKind.Armor) pickups++;
       else if (e.kind === EventKind.Buy) buys++;
     }
-    encodeSnapshot(w, state.tick, 0, 0, state.players, state.monsters, state.drops, state.armorPickups, state.events);
+    encodeSnapshot(w, state.tick, 0, 0, state.players, state.monsters, state.drops, state.armorPickups, state.grenades, state.events);
     hashes.push(fnv1a(writtenBytes(w)));
   }
   return { hashes, kills, monsterKills, pickups, buys, log: recorded };

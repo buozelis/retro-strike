@@ -2,7 +2,7 @@ export const TICK_RATE = 30;
 export const TICK_SECONDS = 1 / TICK_RATE;
 export const TICK_MS = 1000 / TICK_RATE;
 
-export const MAX_PLAYERS = 8;
+export const MAX_PLAYERS = 16;
 export const NAME_MAX_LENGTH = 16;
 
 export const PLAYER_RADIUS = 0.25;
@@ -50,6 +50,20 @@ export const ARMOR_PICKUP_RADIUS = 0.5;
 export const REGEN_DELAY_TICKS = 150;
 export const REGEN_INTERVAL_TICKS = 3;
 export const POTION_PRICE = 100;
+
+export const GRENADE_PRICE = 200;
+export const MAX_GRENADES_CARRIED = 3;
+export const MAX_GRENADES = 16;
+export const GRENADE_THROW_SPEED = 8;
+/** Velocity multiplier per tick (3% slow-down). */
+export const GRENADE_FRICTION = 0.97;
+export const GRENADE_BOUNCE = 0.5;
+export const GRENADE_RADIUS = 0.1;
+export const GRENADE_FUSE_TICKS = 45;
+export const GRENADE_THROW_COOLDOWN_TICKS = 15;
+export const GRENADE_BLAST_RADIUS = 3.5;
+export const GRENADE_MAX_DAMAGE = 100;
+export const ARMOR_REFILL_PRICE = 150;
 
 export const MAX_INPUTS_PER_MESSAGE = 3;
 export const INPUT_QUEUE_MAX = 6;

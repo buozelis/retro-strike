@@ -88,6 +88,7 @@ export function sampleInput(c: Controls, seq: number): PlayerInput {
     yaw: c.yaw,
     fire: c.firing,
     reload: c.keys.has("KeyR"),
+    throwGrenade: false,
     buy,
   };
 }

@@ -25,6 +25,7 @@ const player = (id: number, x: number, yaw = 0, alive = true): SnapshotPlayer =>
   money: 0,
   weapon: 0,
   armor: 100,
+  grenades: 0,
 });
 
 describe("interpolation", () => {

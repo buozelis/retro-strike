@@ -8,7 +8,7 @@ const input = (seq: number, yaw: number, moveForward: -1 | 0 | 1 = 1, moveRight:
   moveRight,
   yaw,
   fire: false,
-  reload: false, buy: 0,
+  reload: false, throwGrenade: false, buy: 0,
 });
 
 function setup() {
