@@ -1,0 +1,12 @@
+{
+  "name": "@rs/client",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@rs/shared": "*"
+  }
+}

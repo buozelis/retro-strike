@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Retro Strike</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        color: #d8c890;
+        font-family: "Courier New", monospace;
+        overflow: hidden;
+      }
+      #screen {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 100vw;
+        height: 62.5vw;
+        max-height: 100vh;
+        max-width: 160vh;
+        image-rendering: pixelated;
+        background: #000;
+      }
+      #join {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: rgba(0, 0, 0, 0.85);
+      }
+      #join h1 {
+        color: #c03020;
+        letter-spacing: 4px;
+      }
+      #join input,
+      #join button {
+        font: inherit;
+        font-size: 20px;
+        padding: 6px 12px;
+        background: #201810;
+        color: #d8c890;
+        border: 2px solid #806030;
+      }
+      #message {
+        min-height: 1.5em;
+        color: #e0a040;
+      }
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="screen" width="320" height="200"></canvas>
+    <form id="join">
+      <h1>RETRO STRIKE</h1>
+      <input id="name" maxlength="16" placeholder="Your name" autocomplete="off" required />
+      <button type="submit">Play</button>
+      <div id="message"></div>
+    </form>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

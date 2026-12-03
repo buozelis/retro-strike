@@ -1,0 +1,85 @@
+import type { MatchEvent, PlayerInput } from "../sim/state";
+
+export const MsgType = {
+  Hello: 0x01,
+  Input: 0x02,
+  Pong: 0x03,
+  Welcome: 0x81,
+  Reject: 0x82,
+  Roster: 0x83,
+  Snapshot: 0x84,
+  Ping: 0x85,
+  Shutdown: 0x86,
+} as const;
+
+export const RejectReason = {
+  ServerFull: 1,
+  VersionMismatch: 2,
+  InvalidName: 3,
+  RateLimit: 4,
+} as const;
+export type RejectReason = (typeof RejectReason)[keyof typeof RejectReason];
+
+export interface HelloMsg {
+  type: typeof MsgType.Hello;
+  version: number;
+  name: string;
+}
+export interface InputMsg {
+  type: typeof MsgType.Input;
+  /** Newest first, 1–3 entries. */
+  inputs: PlayerInput[];
+}
+export interface PongMsg {
+  type: typeof MsgType.Pong;
+  pingId: number;
+}
+export type ClientMessage = HelloMsg | InputMsg | PongMsg;
+
+export interface WelcomeMsg {
+  type: typeof MsgType.Welcome;
+  playerId: number;
+  tick: number;
+  tickRate: number;
+  mapId: string;
+}
+export interface RejectMsg {
+  type: typeof MsgType.Reject;
+  reason: RejectReason;
+}
+export interface RosterEntry {
+  playerId: number;
+  name: string;
+}
+export interface RosterMsg {
+  type: typeof MsgType.Roster;
+  players: RosterEntry[];
+}
+export interface SnapshotPlayer {
+  id: number;
+  x: number;
+  y: number;
+  yaw: number;
+  health: number;
+  alive: boolean;
+  reloading: boolean;
+  ammo: number;
+  kills: number;
+  deaths: number;
+}
+export interface SnapshotMsg {
+  type: typeof MsgType.Snapshot;
+  tick: number;
+  ackInputSeq: number;
+  rttMs: number;
+  players: SnapshotPlayer[];
+  events: MatchEvent[];
+}
+export interface PingMsg {
+  type: typeof MsgType.Ping;
+  pingId: number;
+}
+export interface ShutdownMsg {
+  type: typeof MsgType.Shutdown;
+}
+export type ServerMessage = WelcomeMsg | RejectMsg | RosterMsg | SnapshotMsg | PingMsg | ShutdownMsg;
