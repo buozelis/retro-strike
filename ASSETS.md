@@ -10,7 +10,8 @@ Every art and sound asset used by the game, with its source and licence.
 | Armor vest sprite (14×11) | Original pixel art in code, `packages/client/src/render/armor-sprite.ts` | Project licence |
 | Player sprite (24×40, tinted per player) | Original pixel art in code, `packages/client/src/render/player-sprite.ts` | Project licence |
 | 3×5 bitmap font | Original, `packages/client/src/render/font.ts` | Project licence |
-| First-person rifle, SMG, shotgun, heavy rifle, and muzzle flash | Original pixel art in code, `packages/client/src/render/weapon-sprite.ts` | Project licence |
+| First-person rifle, SMG, shotgun, heavy rifle, sniper, muzzle flash, and HUD grenade icon | Original pixel art in code, `packages/client/src/render/weapon-sprite.ts` | Project licence |
 | Monster sprite (22×24 horned demon) | Original pixel art in code, `packages/client/src/render/monster-sprite.ts` | Project licence |
 | Money bag sprite (12×11) | Original pixel art in code, `packages/client/src/render/pickup-sprite.ts` | Project licence |
-| Sound effects (shot, hit, hurt, death, respawn, pickup, buy) | Synthesized at runtime with Web Audio, `packages/client/src/audio/sfx.ts` | Project licence |
+| Grenade sprite (7×8) and blast frames (16×16) | Original pixel art in code, `packages/client/src/render/grenade-sprite.ts` | Project licence |
+| Sound effects (shot, hit, hurt, death, respawn, pickup, buy, explosion) | Synthesized at runtime with Web Audio, `packages/client/src/audio/sfx.ts` | Project licence |

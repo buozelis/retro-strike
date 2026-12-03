@@ -11,11 +11,15 @@ export interface Controls {
   firing: boolean;
   shopOpen: boolean;
   minimapOn: boolean;
-  /** Gun id picked in the shop, sent with the next input. */
+  /** Shop item picked in the shop, sent with the next input. */
   pendingBuy: number;
+  /** G was pressed; sent with the next input. */
+  pendingThrow: boolean;
+  /** H was pressed; the game loop flips tip visibility and clears this. */
+  toggleTips: boolean;
 }
 
-const BUY_KEYS: Record<string, number> = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4 };
+const BUY_KEYS: Record<string, number> = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Digit6: 6, Digit7: 7 };
 
 export function createControls(canvas: HTMLCanvasElement, onLockChange: (locked: boolean) => void): Controls {
   const c: Controls = {
@@ -27,6 +31,8 @@ export function createControls(canvas: HTMLCanvasElement, onLockChange: (locked:
     shopOpen: false,
     minimapOn: true,
     pendingBuy: 0,
+    pendingThrow: false,
+    toggleTips: false,
   };
 
   document.addEventListener("pointerlockchange", () => {
@@ -54,6 +60,8 @@ export function createControls(canvas: HTMLCanvasElement, onLockChange: (locked:
     if (e.repeat) return;
     if (e.code === "KeyB") c.shopOpen = !c.shopOpen;
     else if (e.code === "KeyM") c.minimapOn = !c.minimapOn;
+    else if (e.code === "KeyG") c.pendingThrow = true;
+    else if (e.code === "KeyH") c.toggleTips = true;
     else if (c.shopOpen && e.code in BUY_KEYS) {
       c.pendingBuy = BUY_KEYS[e.code] as number;
       c.shopOpen = false;
@@ -81,6 +89,8 @@ function axis(keys: Set<string>, positive: string[], negative: string[]): -1 | 0
 export function sampleInput(c: Controls, seq: number): PlayerInput {
   const buy = c.pendingBuy;
   c.pendingBuy = 0;
+  const throwGrenade = c.pendingThrow;
+  c.pendingThrow = false;
   return {
     seq,
     moveForward: axis(c.keys, ["KeyW", "ArrowUp"], ["KeyS", "ArrowDown"]),
@@ -88,7 +98,7 @@ export function sampleInput(c: Controls, seq: number): PlayerInput {
     yaw: c.yaw,
     fire: c.firing,
     reload: c.keys.has("KeyR"),
-    throwGrenade: false,
+    throwGrenade,
     buy,
   };
 }

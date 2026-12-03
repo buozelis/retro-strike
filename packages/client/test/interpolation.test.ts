@@ -2,11 +2,14 @@ import { INTERP_DELAY_MS, TICK_MS, type SnapshotPlayer } from "@rs/shared";
 import { describe, expect, it } from "vitest";
 import {
   createSnapshotBuffer,
+  lastGrenadePosition,
   pushSnapshot,
   renderServerTime,
   sampleDrops,
+  sampleGrenades,
   sampleMonsters,
   sampleRemotes,
+  type GrenadeView,
   type MonsterView,
   type RemoteView,
 } from "../src/net/interpolation";
@@ -93,5 +96,19 @@ describe("interpolation", () => {
     expect(sampleDrops(buf, TICK_MS / 2)).toEqual([]);
     expect(sampleMonsters(buf, TICK_MS, out)).toBe(1);
     expect(sampleDrops(buf, TICK_MS)).toEqual([{ id: 1, x: 5, y: 2 }]);
+  });
+
+  it("lerps grenades and remembers where an exploded grenade was last seen", () => {
+    const buf = createSnapshotBuffer();
+    pushSnapshot(buf, 0, 0, [], [], [], [{ id: 7, x: 2, y: 2 }]);
+    pushSnapshot(buf, TICK_MS, 1, [], [], [], [{ id: 7, x: 3, y: 2 }]);
+    pushSnapshot(buf, TICK_MS * 2, 2, [], [], [], []);
+    const out: GrenadeView[] = [];
+    expect(sampleGrenades(buf, TICK_MS / 2, out)).toBe(1);
+    expect(out[0]).toMatchObject({ id: 7, y: 2 });
+    expect(out[0]!.x).toBeCloseTo(2.5);
+    expect(sampleGrenades(buf, TICK_MS * 2, out)).toBe(0);
+    expect(lastGrenadePosition(buf, 7)).toEqual({ id: 7, x: 3, y: 2 });
+    expect(lastGrenadePosition(buf, 8)).toBeNull();
   });
 });

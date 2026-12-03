@@ -1,5 +1,6 @@
 import { tileAt, type MapDef, type SnapshotDrop } from "@rs/shared";
-import type { MonsterView } from "../net/interpolation";
+import { explosionProgress, type Explosion } from "../game/explosions";
+import type { GrenadeView, MonsterView } from "../net/interpolation";
 import { fillRect } from "./font";
 import { pal, PALETTE32, Ramp } from "./palette";
 import { SCREEN_W, type Renderer } from "./raycaster";
@@ -18,6 +19,8 @@ const SELF = PALETTE32[pal(Ramp.Yellow, 15)] as number;
 const MONSTER = PALETTE32[pal(Ramp.Red, 13)] as number;
 const DROP = PALETTE32[pal(Ramp.Olive, 13)] as number;
 const ARMOR = PALETTE32[pal(Ramp.Blue, 13)] as number;
+const GRENADE = PALETTE32[pal(Ramp.Gray, 15)] as number;
+const BLAST = PALETTE32[pal(Ramp.Orange, 13)] as number;
 
 function dot(r: Renderer, wx: number, wy: number, cx: number, cy: number, color: number): void {
   const px = Math.round(LEFT + MINIMAP_SIZE / 2 + (wx - cx) * SCALE) - 1;
@@ -27,8 +30,8 @@ function dot(r: Renderer, wx: number, wy: number, cx: number, cy: number, color:
 }
 
 /**
- * North-up map centred on the local player: walls, the player's facing, monsters, money, and
- * available armor.
+ * North-up map centred on the local player: walls, the player's facing, monsters, money,
+ * available armor, live grenades, and blasts happening at render time `t`.
  * Other players are deliberately left out.
  */
 export function drawMinimap(
@@ -41,6 +44,10 @@ export function drawMinimap(
   monsterCount: number,
   drops: readonly SnapshotDrop[],
   armorMask: number,
+  grenades: readonly GrenadeView[] = [],
+  grenadeCount = 0,
+  explosions: readonly Explosion[] = [],
+  t = 0,
 ): void {
   const pixels = r.pixels;
   for (let py = 0; py < MINIMAP_SIZE; py++) {
@@ -64,6 +71,17 @@ export function drawMinimap(
   for (let i = 0; i < monsterCount; i++) {
     const m = monsters[i] as MonsterView;
     dot(r, m.x, m.y, x, y, MONSTER);
+  }
+  for (let i = 0; i < grenadeCount; i++) {
+    const g = grenades[i] as GrenadeView;
+    dot(r, g.x, g.y, x, y, GRENADE);
+  }
+  for (const e of explosions) {
+    if (explosionProgress(e, t) < 0) continue;
+    dot(r, e.x - 0.34, e.y - 0.34, x, y, BLAST);
+    dot(r, e.x + 0.34, e.y + 0.34, x, y, BLAST);
+    dot(r, e.x - 0.34, e.y + 0.34, x, y, BLAST);
+    dot(r, e.x + 0.34, e.y - 0.34, x, y, BLAST);
   }
 
   const cx = LEFT + MINIMAP_SIZE / 2;

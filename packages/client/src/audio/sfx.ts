@@ -1,6 +1,7 @@
 /** Synthesized sound effects (no audio files). Call `unlockAudio` from a user gesture. */
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
+let rumble: AudioBuffer | null = null;
 let master: GainNode | null = null;
 
 export function unlockAudio(): void {
@@ -9,16 +10,22 @@ export function unlockAudio(): void {
     master = ctx.createGain();
     master.gain.value = 0.4;
     master.connect(ctx.destination);
-    noise = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);
-    const data = noise.getChannelData(0);
-    // Fixed pattern instead of Math.random keeps the shot sound identical every time.
-    let seed = 12345;
-    for (let i = 0; i < data.length; i++) {
-      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-      data[i] = (seed / 0x3fffffff - 1) * (1 - i / data.length);
-    }
+    noise = noiseBuffer(ctx, 0.3);
+    rumble = noiseBuffer(ctx, 1);
   }
   if (ctx.state === "suspended") void ctx.resume();
+}
+
+function noiseBuffer(audio: AudioContext, seconds: number): AudioBuffer {
+  const buffer = audio.createBuffer(1, audio.sampleRate * seconds, audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  // Fixed pattern instead of Math.random keeps each sound identical every time.
+  let seed = 12345;
+  for (let i = 0; i < data.length; i++) {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    data[i] = (seed / 0x3fffffff - 1) * (1 - i / data.length);
+  }
+  return buffer;
 }
 
 function envelope(gain: GainNode, now: number, peak: number, decay: number): void {
@@ -26,11 +33,11 @@ function envelope(gain: GainNode, now: number, peak: number, decay: number): voi
   gain.gain.exponentialRampToValueAtTime(0.001, now + decay);
 }
 
-function playNoise(volume: number, cutoff: number, decay: number): void {
-  if (!ctx || !noise || !master) return;
+function playNoise(volume: number, cutoff: number, decay: number, buffer = noise): void {
+  if (!ctx || !buffer || !master) return;
   const now = ctx.currentTime;
   const src = ctx.createBufferSource();
-  src.buffer = noise;
+  src.buffer = buffer;
   const filter = ctx.createBiquadFilter();
   filter.type = "lowpass";
   filter.frequency.value = cutoff;
@@ -65,4 +72,8 @@ export const sfx = {
   empty: () => playTone("square", 900, 800, 0.08, 0.03),
   pickup: () => playTone("square", 900, 1500, 0.15, 0.1),
   buy: () => playTone("triangle", 500, 1000, 0.25, 0.15),
+  explosion: () => {
+    playNoise(1, 500, 0.9, rumble);
+    playTone("sine", 110, 35, 0.5, 0.4);
+  },
 };

@@ -2,12 +2,24 @@ import { ARENA, EventKind, gunOf, TICK_MS, type PlayerInput, type SnapshotMsg } 
 import { sfx, unlockAudio } from "./audio/sfx";
 import { createControls, requestLock, sampleInput } from "./input/controls";
 import { startSession, tickSession, type Session } from "./game/session";
-import { renderServerTime, sampleDrops, sampleMonsters, sampleRemotes, type MonsterView, type RemoteView } from "./net/interpolation";
+import { addExplosion, explosionProgress, pruneExplosions, type Explosion } from "./game/explosions";
+import {
+  lastGrenadePosition,
+  renderServerTime,
+  sampleDrops,
+  sampleGrenades,
+  sampleMonsters,
+  sampleRemotes,
+  type GrenadeView,
+  type MonsterView,
+  type RemoteView,
+} from "./net/interpolation";
 import { decayCorrection, viewX, viewY } from "./net/prediction";
 import { createHud, drawHud, hudEvents, hudLocalShot } from "./render/hud";
 import { createRenderer, renderScene, type Camera } from "./render/raycaster";
 import { drawMinimap } from "./render/minimap";
 import { ARMOR_SPRITE } from "./render/armor-sprite";
+import { explosionFrame, GRENADE_SPRITE } from "./render/grenade-sprite";
 import { MONSTER_SPRITE } from "./render/monster-sprite";
 import { MONEY_SPRITE } from "./render/pickup-sprite";
 import { PLAYER_DEF, tintForPlayer } from "./render/player-sprite";
@@ -26,6 +38,7 @@ import {
 import { drawScoreboard } from "./ui/scoreboard";
 import { drawShop } from "./ui/shop";
 import { setupSettings } from "./ui/settings";
+import { drawTip, tipFor } from "./ui/tips";
 
 /** Long stalls (tab in background) are dropped instead of replayed as a burst of inputs. */
 const MAX_FRAME_MS = 250;
@@ -38,6 +51,8 @@ const dev = createDevOverlay();
 const hud = createHud();
 const remotes: RemoteView[] = [];
 const monsters: MonsterView[] = [];
+const grenades: GrenadeView[] = [];
+const explosions: Explosion[] = [];
 const billboards: Billboard[] = [];
 const camera: Camera = { x: 0, y: 0, yaw: 0 };
 
@@ -45,6 +60,10 @@ let session: Session | null = null;
 let yawSynced = false;
 let clientTick = 0;
 let nextLocalShotTick = 0;
+let joinedAtMs = 0;
+let shopOpenedOnce = false;
+/** Set by the H key; null = automatic tip visibility. */
+let tipsForced: boolean | null = null;
 
 const controls = createControls(canvas, (locked) => setPauseVisible(session?.localId != null && !locked));
 setupSettings((value) => (controls.sensitivity = value));
@@ -62,6 +81,10 @@ function onSnapshot(s: Session, msg: SnapshotMsg): void {
     else if (e.kind === EventKind.Pickup && e.a === s.localId) sfx.pickup();
     else if (e.kind === EventKind.Buy && e.a === s.localId) sfx.buy();
     else if (e.kind === EventKind.Armor && e.a === s.localId) sfx.pickup();
+    else if (e.kind === EventKind.Explode) {
+      const g = lastGrenadePosition(s.snapshots, e.b);
+      if (g) addExplosion(explosions, g.x, g.y, msg.tick * TICK_MS);
+    }
     else if (e.kind === EventKind.Respawn && e.a === s.localId) {
       sfx.respawn();
       yawSynced = false;
@@ -81,11 +104,13 @@ function join(name: string, reconnecting: boolean): void {
   if (session) return;
   yawSynced = false;
   Object.assign(hud, createHud());
+  explosions.length = 0;
   let joined = false;
   let rejection: string | null = null;
   session = startSession(name, {
     onJoined() {
       joined = true;
+      joinedAtMs = performance.now();
       reconnectAttempt = 0;
       setStatus("");
       hideJoinScreen();
@@ -165,6 +190,8 @@ function frame(now: number): void {
     const remoteCount = sampleRemotes(s.snapshots, t, s.localId, remotes);
     const monsterCount = sampleMonsters(s.snapshots, t, monsters);
     const drops = sampleDrops(s.snapshots, t);
+    const grenadeCount = sampleGrenades(s.snapshots, t, grenades);
+    pruneExplosions(explosions, t);
     let count = 0;
     const add = (x: number, y: number, def: Billboard["def"], tint: Uint8Array) => {
       const b = billboards[count] ?? (billboards[count] = { x: 0, y: 0, def, tint });
@@ -183,10 +210,30 @@ function frame(now: number): void {
     ARENA.armorSpawns.forEach((a, i) => {
       if (s.armorMask & (1 << i)) add(a.x, a.y, ARMOR_SPRITE, NO_TINT);
     });
+    for (let i = 0; i < grenadeCount; i++) add((grenades[i] as GrenadeView).x, (grenades[i] as GrenadeView).y, GRENADE_SPRITE, NO_TINT);
+    for (const e of explosions) {
+      const progress = explosionProgress(e, t);
+      if (progress < 0) continue;
+      if (!e.sounded) {
+        e.sounded = true;
+        sfx.explosion();
+      }
+      add(e.x, e.y, explosionFrame(progress), NO_TINT);
+    }
     drawBillboards(renderer, camera, billboards, count);
     drawHud(renderer, hud, s.self, s.tick, now);
-    if (controls.minimapOn) drawMinimap(renderer, ARENA, camera.x, camera.y, camera.yaw, monsters, monsterCount, drops, s.armorMask);
-    if (controls.shopOpen && s.self?.alive) drawShop(renderer, s.self);
+    const shopShown = controls.shopOpen && s.self?.alive === true;
+    if (shopShown) shopOpenedOnce = true;
+    if (controls.toggleTips) {
+      controls.toggleTips = false;
+      tipsForced = tipFor(now, joinedAtMs, shopOpenedOnce, tipsForced) === null;
+    }
+    const tip = tipFor(now, joinedAtMs, shopOpenedOnce, tipsForced);
+    if (tip !== null && s.self?.alive && !shopShown) drawTip(renderer, tip);
+    if (controls.minimapOn) {
+      drawMinimap(renderer, ARENA, camera.x, camera.y, camera.yaw, monsters, monsterCount, drops, s.armorMask, grenades, grenadeCount, explosions, t);
+    }
+    if (shopShown && s.self) drawShop(renderer, s.self);
     if (controls.keys.has("Tab")) drawScoreboard(renderer, s.players, s.names, s.localId);
     dev.setPing(s.rttMs);
   } else {
