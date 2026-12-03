@@ -144,25 +144,25 @@ and respawns after 3 s with full health and ammo; walls block shots (quickstart 
 
 ### Tests for User Story 2
 
-- [ ] T058 [P] [US2] Write weapon state machine tests (fire rate, ammo decrement, auto-reload on empty, reload key, fire ignored while reloading, death cancels reload) in packages/shared/test/weapon.test.ts
-- [ ] T059 [P] [US2] Write combat tests (hit in line of sight, blocked by wall, closest target wins, 4 hits kill, dead players cannot fire, simultaneous lethal shots resolved in player-id order) in packages/shared/test/combat.test.ts
-- [ ] T060 [P] [US2] Write spawn selection tests (farthest from nearest living player, PRNG tie-break deterministic, no living players) in packages/shared/test/spawn.test.ts
-- [ ] T061 [P] [US2] Write lag-compensation tests (rewind = clamp(RTT/2 + 100 ms, 0, 200 ms) in whole ticks, uses historical positions, never client-claimed ticks) in packages/server/test/lag-comp.test.ts
+- [X] T058 [P] [US2] Write weapon state machine tests (fire rate, ammo decrement, auto-reload on empty, reload key, fire ignored while reloading, death cancels reload) in packages/shared/test/weapon.test.ts
+- [X] T059 [P] [US2] Write combat tests (hit in line of sight, blocked by wall, closest target wins, 4 hits kill, dead players cannot fire, simultaneous lethal shots resolved in player-id order) in packages/shared/test/combat.test.ts
+- [X] T060 [P] [US2] Write spawn selection tests (farthest from nearest living player, PRNG tie-break deterministic, no living players) in packages/shared/test/spawn.test.ts
+- [X] T061 [P] [US2] Write lag-compensation tests (rewind = clamp(RTT + 100 ms, 0, 200 ms) in whole ticks, see research.md R7, uses historical positions, never client-claimed ticks) in packages/server/test/lag-comp.test.ts
 
 ### Implementation for User Story 2
 
-- [ ] T062 [P] [US2] Implement weapon state machine on data-model.md `PlayerState.ammo`, `PlayerState.reloadDoneTick`, `PlayerState.nextFireTick` using `PlayerInput.fire` and `PlayerInput.reload` in packages/shared/src/sim/weapon.ts
-- [ ] T063 [P] [US2] Implement `resolveShot(state, shooterId, targetPositions)` hitscan vs circles before first wall, applying `DAMAGE_PER_HIT` to data-model.md `PlayerState.health` and transitioning `PlayerState.life` to dead at 0 health, emitting `MatchEvent` shot/hit/kill, in packages/shared/src/sim/combat.ts
-- [ ] T064 [P] [US2] Implement `chooseSpawnPoint` (data-model.md `SpawnPoint` selection rule, ties via `MatchState.rngState`) and `respawnPlayer` (full health/ammo, sets `PlayerState.respawnAtTick` to null, emits respawn event) in packages/shared/src/sim/spawn.ts
-- [ ] T065 [US2] Integrate weapon, combat (with optional rewound target positions), death (`PlayerState.respawnAtTick = tick + RESPAWN_TICKS`), and respawn into `step`; addPlayer spawns via `chooseSpawnPoint`, in packages/shared/src/sim/step.ts with new cases in packages/shared/test/step.test.ts
-- [ ] T066 [US2] Implement per-player position history ring buffer (7 ticks) and rewind lookup in packages/server/src/lag-comp.ts
-- [ ] T067 [US2] Send Ping every 1 s, compute RTT EWMA from Pong, include `rttMs` in snapshots, in packages/server/src/connection.ts
-- [ ] T068 [US2] Wire lag compensation into the tick (record history after step, pass rewound positions for shooters) in packages/server/src/match.ts
-- [ ] T069 [US2] Write replay determinism test: record 8-player scripted input log (move + fire + deaths), run twice, assert identical hash of encoded snapshots every tick (quickstart Q8) in packages/shared/test/replay.test.ts
-- [ ] T070 [P] [US2] Implement synthesized sound effects (shot, hit, death, respawn) with AudioContext resumed on first gesture in packages/client/src/audio/sfx.ts
-- [ ] T071 [US2] Implement HUD: health, ammo, crosshair, hit marker, damage indicator, local muzzle flash on fire input in packages/client/src/render/hud.ts
-- [ ] T072 [US2] Implement kill feed ("A killed B", ~4 s) and death screen naming killer with respawn countdown, driven by snapshot events and Roster names, in packages/client/src/render/hud.ts
-- [ ] T073 [US2] Route snapshot events (shot/hit/kill/respawn) to HUD and sfx; render dead players as hidden in packages/client/src/main.ts
+- [X] T062 [P] [US2] Implement weapon state machine on data-model.md `PlayerState.ammo`, `PlayerState.reloadDoneTick`, `PlayerState.nextFireTick` using `PlayerInput.fire` and `PlayerInput.reload` in packages/shared/src/sim/weapon.ts
+- [X] T063 [P] [US2] Implement `resolveShot(state, shooterId, targetPositions)` hitscan vs circles before first wall, applying `DAMAGE_PER_HIT` to data-model.md `PlayerState.health` and transitioning `PlayerState.life` to dead at 0 health, emitting `MatchEvent` shot/hit/kill, in packages/shared/src/sim/combat.ts
+- [X] T064 [P] [US2] Implement `chooseSpawnPoint` (data-model.md `SpawnPoint` selection rule, ties via `MatchState.rngState`) and `respawnPlayer` (full health/ammo, sets `PlayerState.respawnAtTick` to null, emits respawn event) in packages/shared/src/sim/spawn.ts
+- [X] T065 [US2] Integrate weapon, combat (with optional rewound target positions), death (`PlayerState.respawnAtTick = tick + RESPAWN_TICKS`), and respawn into `step`; addPlayer spawns via `chooseSpawnPoint`, in packages/shared/src/sim/step.ts with new cases in packages/shared/test/step.test.ts
+- [X] T066 [US2] Implement per-player position history ring buffer (7 ticks) and rewind lookup in packages/server/src/lag-comp.ts
+- [X] T067 [US2] Send Ping every 1 s, compute RTT EWMA from Pong, include `rttMs` in snapshots, in packages/server/src/connection.ts
+- [X] T068 [US2] Wire lag compensation into the tick (record history after step, pass rewound positions for shooters) in packages/server/src/match.ts
+- [X] T069 [US2] Write replay determinism test: record 8-player scripted input log (move + fire + deaths), run twice, assert identical hash of encoded snapshots every tick (quickstart Q8) in packages/shared/test/replay.test.ts
+- [X] T070 [P] [US2] Implement synthesized sound effects (shot, hit, death, respawn) with AudioContext resumed on first gesture in packages/client/src/audio/sfx.ts
+- [X] T071 [US2] Implement HUD: health, ammo, crosshair, hit marker, damage indicator, local muzzle flash on fire input in packages/client/src/render/hud.ts
+- [X] T072 [US2] Implement kill feed ("A killed B", ~4 s) and death screen naming killer with respawn countdown, driven by snapshot events and Roster names, in packages/client/src/render/hud.ts
+- [X] T073 [US2] Route snapshot events (shot/hit/kill/respawn) to HUD and sfx; render dead players as hidden in packages/client/src/main.ts
 - [ ] T074 [US2] Redeploy and run quickstart.md Q3 with two machines
 
 **Checkpoint**: User Stories 1 and 2 both work
@@ -176,10 +176,10 @@ and respawns after 3 s with full health and ammo; walls block shots (quickstart 
 **Independent Test**: One player kills another twice; both scoreboards show 2/0 and 0/2; rejoin
 resets to 0/0 (quickstart Q4).
 
-- [ ] T075 [US3] Write scoring tests (kill increments killer `kills` and victim `deaths`, rejoin starts at 0/0) in packages/shared/test/scoring.test.ts
-- [ ] T076 [US3] Increment data-model.md `PlayerState.kills` and `PlayerState.deaths` on kill events in packages/shared/src/sim/combat.ts
-- [ ] T077 [P] [US3] Implement scoreboard overlay (hold Tab; name, kills, deaths; sorted by kills desc then deaths asc; names via font.ts) in packages/client/src/ui/scoreboard.ts
-- [ ] T078 [US3] Add always-visible own kill count to HUD in packages/client/src/render/hud.ts
+- [X] T075 [US3] Write scoring tests (kill increments killer `kills` and victim `deaths`, rejoin starts at 0/0) in packages/shared/test/scoring.test.ts
+- [X] T076 [US3] Increment data-model.md `PlayerState.kills` and `PlayerState.deaths` on kill events in packages/shared/src/sim/combat.ts
+- [X] T077 [P] [US3] Implement scoreboard overlay (hold Tab; name, kills, deaths; sorted by kills desc then deaths asc; names via font.ts) in packages/client/src/ui/scoreboard.ts
+- [X] T078 [US3] Add always-visible own kill count to HUD in packages/client/src/render/hud.ts
 - [ ] T079 [US3] Redeploy and run quickstart.md Q4
 
 **Checkpoint**: All gameplay stories functional

@@ -11,9 +11,28 @@ export interface Connection {
   lastQueuedSeq: number;
   /** Reused per tick to avoid allocating input arrays. */
   tickInputs: PlayerInput[];
+  /** Smoothed round-trip time from protocol Ping/Pong, measured by the server. */
   rttMs: number;
+  pingId: number;
+  pingSentAtMs: number | null;
   missedPongs: number;
   helloTimer: NodeJS.Timeout | null;
+}
+
+const RTT_SMOOTHING = 0.2;
+
+export function startPing(conn: Connection, nowMs: number): number {
+  conn.pingId = (conn.pingId + 1) >>> 0;
+  conn.pingSentAtMs = nowMs;
+  return conn.pingId;
+}
+
+/** Updates the RTT estimate. Late or unknown pong ids are ignored. */
+export function receivePong(conn: Connection, pingId: number, nowMs: number): void {
+  if (pingId !== conn.pingId || conn.pingSentAtMs === null) return;
+  const sample = nowMs - conn.pingSentAtMs;
+  conn.pingSentAtMs = null;
+  conn.rttMs = conn.rttMs === 0 ? sample : conn.rttMs + (sample - conn.rttMs) * RTT_SMOOTHING;
 }
 
 export function createConnection(socket: WebSocket): Connection {
@@ -24,6 +43,8 @@ export function createConnection(socket: WebSocket): Connection {
     lastQueuedSeq: 0,
     tickInputs: [],
     rttMs: 0,
+    pingId: 0,
+    pingSentAtMs: null,
     missedPongs: 0,
     helloTimer: null,
   };

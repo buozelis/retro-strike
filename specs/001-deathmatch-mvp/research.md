@@ -91,8 +91,9 @@ All Technical Context unknowns resolved below. Format: Decision / Rationale / Al
 ## R7. Hit detection and lag compensation
 
 - **Decision**: hitscan. Server keeps a ring buffer of each player's position for the last
-  7 ticks (≈ 233 ms). On a fire input, rewind = clamp(RTT/2 + 100 ms interpolation delay,
-  0, 200 ms), rounded to whole ticks; target circles are taken from the rewound positions, walls
+  7 ticks (≈ 233 ms). On a fire input, rewind = clamp(RTT + 100 ms interpolation delay,
+  0, 200 ms), rounded to whole ticks (a full RTT, not RTT/2: the snapshot needs half an RTT to
+  reach the client and the input another half to come back, on top of the interpolation delay); target circles are taken from the rewound positions, walls
   from the static map. Closest target hit along the ray (before the first wall) takes damage.
   Fire inputs are resolved in player-id order within a tick; a player killed earlier in the tick
   cannot fire.

@@ -1,0 +1,143 @@
+import { EventKind, MAGAZINE_SIZE, RESPAWN_TICKS, TICK_MS, type MatchEvent, type SnapshotPlayer } from "@rs/shared";
+import { CHAR_H, drawText, fillRect, textWidth } from "./font";
+import { pal, PALETTE32, Ramp, TRANSPARENT } from "./palette";
+import { SCREEN_H, SCREEN_W, type Renderer } from "./raycaster";
+import { FLASH_SPRITE, GUN_SPRITE, type Bitmap } from "./weapon-sprite";
+
+const FEED_MS = 4000;
+const FEED_MAX = 4;
+const HIT_MARKER_MS = 150;
+const DAMAGE_MS = 300;
+const FLASH_MS = 60;
+
+const RED = pal(Ramp.Red, 12);
+const YELLOW = pal(Ramp.Yellow, 14);
+const WHITE = pal(Ramp.Gray, 15);
+const GRAY = pal(Ramp.Gray, 9);
+const CROSSHAIR = PALETTE32[YELLOW] as number;
+const HIT_MARKER = PALETTE32[WHITE] as number;
+const DAMAGE = PALETTE32[pal(Ramp.Red, 8)] as number;
+
+interface FeedEntry {
+  text: string;
+  untilMs: number;
+}
+
+export interface Hud {
+  feed: FeedEntry[];
+  hitMarkerUntil: number;
+  damageUntil: number;
+  flashUntil: number;
+  killedBy: string | null;
+  respawnAtTick: number;
+}
+
+export function createHud(): Hud {
+  return { feed: [], hitMarkerUntil: 0, damageUntil: 0, flashUntil: 0, killedBy: null, respawnAtTick: 0 };
+}
+
+export function hudLocalShot(hud: Hud, nowMs: number): void {
+  hud.flashUntil = nowMs + FLASH_MS;
+}
+
+/** Updates HUD state from one snapshot's events. */
+export function hudEvents(hud: Hud, events: readonly MatchEvent[], localId: number | null, names: ReadonlyMap<number, string>, tick: number, nowMs: number): void {
+  const name = (id: number) => names.get(id) ?? `#${id}`;
+  for (const e of events) {
+    if (e.kind === EventKind.Hit) {
+      if (e.a === localId) hud.hitMarkerUntil = nowMs + HIT_MARKER_MS;
+      if (e.b === localId) hud.damageUntil = nowMs + DAMAGE_MS;
+    } else if (e.kind === EventKind.Kill) {
+      hud.feed.push({ text: `${name(e.a)} killed ${name(e.b)}`, untilMs: nowMs + FEED_MS });
+      if (hud.feed.length > FEED_MAX) hud.feed.shift();
+      if (e.b === localId) {
+        hud.killedBy = name(e.a);
+        hud.respawnAtTick = tick - 1 + RESPAWN_TICKS;
+      }
+    } else if (e.kind === EventKind.Respawn && e.a === localId) {
+      hud.killedBy = null;
+    }
+  }
+}
+
+function blit(r: Renderer, bmp: Bitmap, x0: number, y0: number, scale: number): void {
+  for (let y = 0; y < bmp.height; y++) {
+    for (let x = 0; x < bmp.width; x++) {
+      const c = bmp.data[y * bmp.width + x] as number;
+      if (c !== TRANSPARENT) fillRect(r, x0 + x * scale, y0 + y * scale, scale, scale, PALETTE32[c] as number);
+    }
+  }
+}
+
+function drawCrosshair(r: Renderer, hud: Hud, nowMs: number): void {
+  const cx = SCREEN_W / 2;
+  const cy = SCREEN_H / 2;
+  fillRect(r, cx - 4, cy, 3, 1, CROSSHAIR);
+  fillRect(r, cx + 2, cy, 3, 1, CROSSHAIR);
+  fillRect(r, cx, cy - 4, 1, 3, CROSSHAIR);
+  fillRect(r, cx, cy + 2, 1, 3, CROSSHAIR);
+  if (nowMs < hud.hitMarkerUntil) {
+    for (let i = 2; i <= 4; i++) {
+      fillRect(r, cx - i, cy - i, 1, 1, HIT_MARKER);
+      fillRect(r, cx + i, cy - i, 1, 1, HIT_MARKER);
+      fillRect(r, cx - i, cy + i, 1, 1, HIT_MARKER);
+      fillRect(r, cx + i, cy + i, 1, 1, HIT_MARKER);
+    }
+  }
+}
+
+function drawGun(r: Renderer, hud: Hud, nowMs: number): void {
+  const scale = 2;
+  const firing = nowMs < hud.flashUntil;
+  const x = SCREEN_W / 2 - (GUN_SPRITE.width * scale) / 2;
+  const y = SCREEN_H - GUN_SPRITE.height * scale + (firing ? 2 : 0);
+  if (firing) blit(r, FLASH_SPRITE, SCREEN_W / 2 - FLASH_SPRITE.width, y - FLASH_SPRITE.height * scale + 4, scale);
+  blit(r, GUN_SPRITE, x, y, scale);
+}
+
+/** Halves the brightness of every pixel (death screen). */
+function darken(r: Renderer): void {
+  const px = r.pixels;
+  for (let i = 0; i < px.length; i++) px[i] = (((px[i] as number) >>> 1) & 0x7f7f7f7f) | 0xff000000;
+}
+
+function drawCentered(r: Renderer, text: string, y: number, color: number, scale = 1): void {
+  drawText(r, text, Math.round((SCREEN_W - textWidth(text, scale)) / 2), y, color, scale);
+}
+
+export function drawHud(r: Renderer, hud: Hud, self: SnapshotPlayer | null, tick: number, nowMs: number): void {
+  if (self && !self.alive && hud.killedBy !== null) {
+    darken(r);
+    drawCentered(r, `KILLED BY ${hud.killedBy}`, 80, RED, 2);
+    const seconds = Math.max(0, Math.ceil(((hud.respawnAtTick - tick) * TICK_MS) / 1000));
+    drawCentered(r, `RESPAWN IN ${seconds}`, 100, WHITE);
+  } else if (self) {
+    drawGun(r, hud, nowMs);
+    drawCrosshair(r, hud, nowMs);
+    if (nowMs < hud.damageUntil) {
+      fillRect(r, 0, 0, SCREEN_W, 3, DAMAGE);
+      fillRect(r, 0, SCREEN_H - 3, SCREEN_W, 3, DAMAGE);
+      fillRect(r, 0, 0, 3, SCREEN_H, DAMAGE);
+      fillRect(r, SCREEN_W - 3, 0, 3, SCREEN_H, DAMAGE);
+    }
+  }
+
+  if (self) {
+    const bottom = SCREEN_H - CHAR_H * 2 - 2;
+    drawText(r, `${self.health}`, 6, bottom, self.health > 25 ? WHITE : RED, 2);
+    drawText(r, "HP", 6 + textWidth(`${self.health}`, 2) + 2, bottom + 6, GRAY);
+    const ammo = self.reloading ? "RELOAD" : `${self.ammo}/${MAGAZINE_SIZE}`;
+    drawText(r, ammo, SCREEN_W - textWidth(ammo, 2) - 4, bottom, self.ammo === 0 || self.reloading ? RED : WHITE, 2);
+    const kills = `KILLS ${self.kills}`;
+    drawText(r, kills, SCREEN_W - textWidth(kills) - 4, 4, YELLOW);
+  }
+
+  let y = 4;
+  for (let i = hud.feed.length - 1; i >= 0; i--) {
+    const entry = hud.feed[i] as FeedEntry;
+    if (nowMs > entry.untilMs) continue;
+    drawText(r, entry.text, 4, y, WHITE);
+    y += CHAR_H + 1;
+  }
+  while (hud.feed.length > 0 && nowMs > (hud.feed[0] as FeedEntry).untilMs) hud.feed.shift();
+}

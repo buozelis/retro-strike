@@ -1,14 +1,15 @@
-import { ARENA, TICK_MS } from "@rs/shared";
+import { ARENA, EventKind, FIRE_INTERVAL_TICKS, TICK_MS, type PlayerInput, type SnapshotMsg } from "@rs/shared";
+import { sfx, unlockAudio } from "./audio/sfx";
 import { createControls, requestLock, sampleInput } from "./input/controls";
 import { startSession, tickSession, type Session } from "./game/session";
 import { renderServerTime, sampleRemotes, type RemoteView } from "./net/interpolation";
 import { decayCorrection, viewX, viewY } from "./net/prediction";
-import { fillRect } from "./render/font";
-import { pal, PALETTE32, Ramp } from "./render/palette";
-import { createRenderer, renderScene, SCREEN_H, SCREEN_W, type Camera } from "./render/raycaster";
+import { createHud, drawHud, hudEvents, hudLocalShot } from "./render/hud";
+import { createRenderer, renderScene, type Camera } from "./render/raycaster";
 import { drawPlayers } from "./render/sprites";
 import { createDevOverlay } from "./ui/dev-overlay";
 import { hideJoinScreen, rejectText, setPauseVisible, setupJoinScreen, showJoinScreen, showMessage } from "./ui/join-screen";
+import { drawScoreboard } from "./ui/scoreboard";
 import { setupSettings } from "./ui/settings";
 
 /** Long stalls (tab in background) are dropped instead of replayed as a burst of inputs. */
@@ -19,20 +20,42 @@ const canvas = document.getElementById("screen") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
 const renderer = createRenderer();
 const dev = createDevOverlay();
+const hud = createHud();
 const remotes: RemoteView[] = [];
 const camera: Camera = { x: 0, y: 0, yaw: 0 };
-const crosshair = PALETTE32[pal(Ramp.Yellow, 14)] as number;
 
 let session: Session | null = null;
 let yawSynced = false;
+let clientTick = 0;
+let nextLocalShotTick = 0;
 
 const controls = createControls(canvas, (locked) => setPauseVisible(session?.localId != null && !locked));
 setupSettings((value) => (controls.sensitivity = value));
 canvas.addEventListener("click", () => session?.localId != null && requestLock(canvas));
 document.getElementById("pause")?.addEventListener("click", () => requestLock(canvas));
 
+function onSnapshot(s: Session, msg: SnapshotMsg): void {
+  const now = performance.now();
+  hudEvents(hud, msg.events, s.localId, s.names, msg.tick, now);
+  for (const e of msg.events) {
+    if (e.kind === EventKind.Shot && e.a !== s.localId) sfx.remoteShot();
+    else if (e.kind === EventKind.Hit && e.a === s.localId) sfx.hit();
+    else if (e.kind === EventKind.Hit && e.b === s.localId) sfx.hurt();
+    else if (e.kind === EventKind.Kill && e.b === s.localId) sfx.death();
+    else if (e.kind === EventKind.Respawn && e.a === s.localId) {
+      sfx.respawn();
+      yawSynced = false;
+    }
+  }
+  if (!yawSynced && s.self?.alive) {
+    controls.yaw = s.self.yaw;
+    yawSynced = true;
+  }
+}
+
 setupJoinScreen((name) => {
   if (session) return;
+  unlockAudio();
   yawSynced = false;
   let rejection: string | null = null;
   session = startSession(name, {
@@ -51,25 +74,25 @@ setupJoinScreen((name) => {
       if (document.pointerLockElement) document.exitPointerLock();
       showJoinScreen(rejection ?? "Disconnected.");
     },
-    onSnapshot(s) {
-      if (!yawSynced && s.self) {
-        controls.yaw = s.self.yaw;
-        yawSynced = true;
-      }
-    },
+    onSnapshot,
   });
 });
 
-const makeInput = (seq: number) => sampleInput(controls, seq);
-
-function drawCrosshair(): void {
-  const cx = SCREEN_W / 2;
-  const cy = SCREEN_H / 2;
-  fillRect(renderer, cx - 4, cy, 3, 1, crosshair);
-  fillRect(renderer, cx + 2, cy, 3, 1, crosshair);
-  fillRect(renderer, cx, cy - 4, 1, 3, crosshair);
-  fillRect(renderer, cx, cy + 2, 1, 3, crosshair);
+/** Muzzle flash and shot sound play immediately; the server still decides hits. */
+function predictLocalShot(s: Session, input: PlayerInput): void {
+  const self = s.self;
+  if (!input.fire || !self?.alive || self.reloading || clientTick < nextLocalShotTick) return;
+  if (self.ammo === 0) return;
+  nextLocalShotTick = clientTick + FIRE_INTERVAL_TICKS;
+  hudLocalShot(hud, performance.now());
+  sfx.shot();
 }
+
+const makeInput = (seq: number) => {
+  const input = sampleInput(controls, seq);
+  if (session) predictLocalShot(session, input);
+  return input;
+};
 
 let last = performance.now();
 let accumulator = 0;
@@ -83,6 +106,7 @@ function frame(now: number): void {
     accumulator += dt;
     while (accumulator >= TICK_MS) {
       accumulator -= TICK_MS;
+      clientTick++;
       if (controls.locked) tickSession(s, makeInput);
     }
     decayCorrection(s.prediction, dt);
@@ -92,7 +116,8 @@ function frame(now: number): void {
     renderScene(renderer, ARENA, camera);
     const count = sampleRemotes(s.snapshots, renderServerTime(s.snapshots, now), s.localId, remotes);
     drawPlayers(renderer, camera, remotes, count);
-    drawCrosshair();
+    drawHud(renderer, hud, s.self, s.tick, now);
+    if (controls.keys.has("Tab")) drawScoreboard(renderer, s.players, s.names, s.localId);
     dev.setPing(s.rttMs);
   } else {
     const spawn = ARENA.spawns[0];

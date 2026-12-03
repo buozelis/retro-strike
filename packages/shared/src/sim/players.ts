@@ -1,4 +1,5 @@
 import { MAGAZINE_SIZE, MAX_HEALTH, MAX_PLAYERS, NAME_MAX_LENGTH } from "../constants";
+import { chooseSpawnPoint } from "./spawn";
 import type { MatchState, PlayerState } from "./state";
 
 /** Returns the display name to use, or null if nothing usable remains. */
@@ -12,8 +13,7 @@ export function sanitizeName(raw: string): string | null {
 export function addPlayer(state: MatchState, name: string): PlayerState | null {
   if (state.players.length >= MAX_PLAYERS) return null;
   const id = state.nextPlayerId++;
-  const spawn = state.map.spawns[(id - 1) % state.map.spawns.length];
-  if (!spawn) throw new Error("map has no spawn points");
+  const spawn = chooseSpawnPoint(state, id);
 
   const player: PlayerState = {
     id,

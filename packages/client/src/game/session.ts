@@ -28,6 +28,9 @@ export interface Session {
   prediction: Prediction;
   snapshots: SnapshotBuffer;
   names: Map<number, string>;
+  /** Latest snapshot's tick and players. */
+  tick: number;
+  players: SnapshotPlayer[];
   self: SnapshotPlayer | null;
   rttMs: number;
   rejected: boolean;
@@ -44,6 +47,8 @@ export function startSession(name: string, events: SessionEvents): Session {
     prediction: createPrediction(ARENA),
     snapshots: createSnapshotBuffer(),
     names: new Map(),
+    tick: 0,
+    players: [],
     self: null,
     rttMs: 0,
     rejected: false,
@@ -91,6 +96,8 @@ export function startSession(name: string, events: SessionEvents): Session {
 
 function handleSnapshot(session: Session, msg: SnapshotMsg): void {
   session.rttMs = msg.rttMs;
+  session.tick = msg.tick;
+  session.players = msg.players;
   pushSnapshot(session.snapshots, performance.now(), msg.tick, msg.players);
   const self = msg.players.find((p) => p.id === session.localId) ?? null;
   session.self = self;
