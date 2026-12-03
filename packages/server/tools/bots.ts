@@ -18,9 +18,11 @@ import {
   MsgType,
   normalizeYaw,
   POTION_PRICE,
+  PowerupKind,
   PROTOCOL_VERSION,
   ShopItem,
   shopItemName,
+  STREAK_NAMES,
   TICK_MS,
   writtenBytes,
   type PlayerInput,
@@ -110,6 +112,12 @@ function startBot(index: number): void {
         else if (e.kind === EventKind.Buy) console.log(`${name}: bought ${shopItemName(e.b)}`);
         else if (e.kind === EventKind.Gift) console.log(`${name}: got ${shopItemName(e.b)} from a Vinted gift`);
         else if (e.kind === EventKind.Armor) console.log(`${name}: picked up armor`);
+        else if (e.kind === EventKind.Headshot) console.log(`${name}: headshot on player ${e.b}`);
+        else if (e.kind === EventKind.Streak) console.log(`${name}: ${STREAK_NAMES[e.value] ?? `streak ${e.value}`}`);
+        else if (e.kind === EventKind.Shutdown) console.log(`${name}: shut down player ${e.b} for $${e.value * 10}`);
+        else if (e.kind === EventKind.Powerup) {
+          console.log(`${name}: picked up ${e.value === PowerupKind.Damage ? "DOUBLE DAMAGE" : "SPEED"}`);
+        }
       }
     } else if (msg.type === MsgType.Reject) {
       console.log(`${name}: rejected, reason ${msg.reason}`);

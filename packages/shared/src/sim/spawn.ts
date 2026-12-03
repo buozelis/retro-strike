@@ -1,4 +1,4 @@
-import { MAX_ARMOR, MAX_HEALTH } from "../constants";
+import { MAX_ARMOR, MAX_HEALTH, SPAWN_PROTECTION_TICKS } from "../constants";
 import type { SpawnPoint } from "../map/map";
 import { nextInt } from "../rng";
 import { EventKind, type MatchState, type PlayerState } from "./state";
@@ -49,5 +49,9 @@ export function respawnPlayer(state: MatchState, player: PlayerState): void {
   player.respawnAtTick = null;
   player.reloadDoneTick = null;
   player.nextFireTick = state.tick;
+  player.protectedUntilTick = state.tick + SPAWN_PROTECTION_TICKS;
+  player.streak = 0;
+  player.damageBoostUntilTick = 0;
+  player.speedBoostUntilTick = 0;
   state.events.push({ kind: EventKind.Respawn, a: player.id, b: 0, value: 0 });
 }

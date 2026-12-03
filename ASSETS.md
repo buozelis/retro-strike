@@ -16,3 +16,6 @@ Every art and sound asset used by the game, with its source and licence.
 | Vinted monster (20×26) and gift (12×11) sprites | Pixel art in code inspired by the Vinted logo (used with Vinted's own branding for an internal game), `packages/client/src/render/vinted-sprite.ts` | Vinted trademark; project licence for the art |
 | Grenade sprite (7×8) and blast frames (16×16) | Original pixel art in code, `packages/client/src/render/grenade-sprite.ts` | Project licence |
 | Sound effects (shot, hit, hurt, death, respawn, pickup, buy, explosion) | Synthesized at runtime with Web Audio, `packages/client/src/audio/sfx.ts` | Project licence |
+| DOUBLE DAMAGE (skull in a red/purple orb) and SPEED (lightning bolt in a cyan orb) power-up sprites (14×14, two glow frames each) | Original pixel art in code, `packages/client/src/render/powerup-sprite.ts` | Project licence |
+| Spawn-protection ghost and double-damage red tints for players | Original palette translation tables, `packages/client/src/render/player-sprite.ts` | Project licence |
+| Sound effects (headshot ding, kill-streak fanfare, shutdown, power-up pickup) | Synthesized at runtime with Web Audio, `packages/client/src/audio/sfx.ts` | Project licence |

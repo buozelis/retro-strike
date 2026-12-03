@@ -20,7 +20,7 @@ import { addPlayer } from "../src/sim/players";
 import { createMatch, EventKind, type MatchState, type PlayerInput, type PlayerState } from "../src/sim/state";
 import { step } from "../src/sim/step";
 import { GUNS, GunId, ShopItem } from "../src/sim/weapons";
-import { unarmored } from "./util";
+import { exposed } from "./util";
 
 // Open room; the wall stub at x=8 rows 1–2 blocks line of sight between the halves of the top rows.
 const ROOM = parseMap("room", [
@@ -35,7 +35,7 @@ function setup(count = 1): { state: MatchState; players: PlayerState[] } {
   const state = createMatch(ROOM, 6);
   state.nextMonsterSpawnTick = Infinity;
   const players: PlayerState[] = [];
-  for (let i = 0; i < count; i++) players.push(unarmored(addPlayer(state, `p${i}`)));
+  for (let i = 0; i < count; i++) players.push(exposed(addPlayer(state, `p${i}`)));
   return { state, players };
 }
 

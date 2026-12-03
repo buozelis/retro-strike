@@ -14,7 +14,7 @@ type InputLog = Map<number, PlayerInput[]>[];
 
 /**
  * Scripted bots: even ids aim at the nearest living opponent or monster; odd ids head for the
- * nearest money drop or available armor pickup when there is one. Noise, wandering, fire,
+ * nearest money drop, available armor pickup or available power-up when there is one. Noise, wandering, fire,
  * occasional buys (every shop item) and grenade throws, dropped inputs.
  */
 function scriptInputs(state: MatchState, rng: { rngState: number }): Map<number, PlayerInput[]> {
@@ -24,7 +24,11 @@ function scriptInputs(state: MatchState, rng: { rngState: number }): Map<number,
     let target: { x: number; y: number } | null = null;
     let best = Infinity;
     const looting = p.id % 2 === 1;
-    const loot = [...state.drops, ...state.armorPickups.filter((a) => state.tick >= a.availableAtTick && p.armor < 100)];
+    const loot = [
+      ...state.drops,
+      ...state.armorPickups.filter((a) => state.tick >= a.availableAtTick && p.armor < 100),
+      ...state.powerups.filter((u) => state.tick >= u.availableAtTick),
+    ];
     for (const l of looting ? loot : []) {
       const d = (l.x - p.x) ** 2 + (l.y - p.y) ** 2;
       if (d < best) [best, target] = [d, l];
@@ -64,6 +68,9 @@ interface RunResult {
   pickups: number;
   buys: number;
   explosions: number;
+  headshots: number;
+  streaks: number;
+  powerups: number;
   log: InputLog;
 }
 
@@ -79,6 +86,9 @@ function run(log?: InputLog): RunResult {
   let pickups = 0;
   let buys = 0;
   let explosions = 0;
+  let headshots = 0;
+  let streaks = 0;
+  let powerups = 0;
   for (let t = 0; t < TICKS; t++) {
     const inputs = log ? (log[t] as Map<number, PlayerInput[]>) : scriptInputs(state, rng);
     recorded.push(inputs);
@@ -89,11 +99,14 @@ function run(log?: InputLog): RunResult {
       else if (e.kind === EventKind.Pickup || e.kind === EventKind.Armor) pickups++;
       else if (e.kind === EventKind.Buy) buys++;
       else if (e.kind === EventKind.Explode) explosions++;
+      else if (e.kind === EventKind.Headshot) headshots++;
+      else if (e.kind === EventKind.Streak) streaks++;
+      else if (e.kind === EventKind.Powerup) powerups++;
     }
     encodeSnapshot(w, state.tick, 0, 0, state.players, state.monsters, state.drops, state.armorPickups, state.powerups, state.grenades, state.events);
     hashes.push(fnv1a(writtenBytes(w)));
   }
-  return { hashes, kills, monsterKills, pickups, buys, explosions, log: recorded };
+  return { hashes, kills, monsterKills, pickups, buys, explosions, headshots, streaks, powerups, log: recorded };
 }
 
 describe("replay determinism", () => {
@@ -105,6 +118,9 @@ describe("replay determinism", () => {
     expect(recorded.pickups).toBeGreaterThan(0);
     expect(recorded.buys).toBeGreaterThan(0);
     expect(recorded.explosions).toBeGreaterThan(0);
+    expect(recorded.headshots).toBeGreaterThan(0);
+    expect(recorded.streaks).toBeGreaterThan(0);
+    expect(recorded.powerups).toBeGreaterThan(0);
     expect(replayed.hashes).toEqual(recorded.hashes);
   });
 });

@@ -1,3 +1,5 @@
+import { EventKind, type MatchEvent } from "@rs/shared";
+
 /** Synthesized sound effects (no audio files). Call `unlockAudio` from a user gesture. */
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
@@ -48,9 +50,9 @@ function playNoise(volume: number, cutoff: number, decay: number, buffer = noise
   src.stop(now + decay);
 }
 
-function playTone(type: OscillatorType, from: number, to: number, volume: number, duration: number): void {
+function playTone(type: OscillatorType, from: number, to: number, volume: number, duration: number, delay = 0): void {
   if (!ctx || !master) return;
-  const now = ctx.currentTime;
+  const now = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   osc.type = type;
   osc.frequency.setValueAtTime(from, now);
@@ -76,4 +78,27 @@ export const sfx = {
     playNoise(1, 500, 0.9, rumble);
     playTone("sine", 110, 35, 0.5, 0.4);
   },
+  headshot: () => {
+    playTone("sine", 2640, 2600, 0.35, 0.25);
+    playTone("square", 5280, 5200, 0.05, 0.04);
+  },
+  fanfare: () => [523, 659, 784, 1047].forEach((f, i) => playTone("square", f, f * 1.01, 0.14, i === 3 ? 0.35 : 0.1, i * 0.09)),
+  shutdown: () => {
+    playTone("sawtooth", 880, 110, 0.25, 0.45);
+    playTone("square", 1320, 1320, 0.1, 0.12, 0.05);
+  },
+  powerup: () => {
+    playTone("triangle", 300, 1500, 0.3, 0.3);
+    playTone("square", 600, 2400, 0.08, 0.25, 0.1);
+  },
 };
+
+/** Sounds for streak, shutdown, headshot and power-up events. */
+export function feedbackSfx(events: readonly MatchEvent[], localId: number | null): void {
+  for (const e of events) {
+    if (e.kind === EventKind.Headshot && e.a === localId) sfx.headshot();
+    else if (e.kind === EventKind.Streak) sfx.fanfare();
+    else if (e.kind === EventKind.Shutdown) sfx.shutdown();
+    else if (e.kind === EventKind.Powerup && e.a === localId) sfx.powerup();
+  }
+}

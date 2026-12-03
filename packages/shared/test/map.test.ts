@@ -24,8 +24,9 @@ describe("parseMap", () => {
     expect(ARENA.monsterSpawns.length).toBeGreaterThanOrEqual(8);
   });
 
-  it("the desert map has 16 spawns, 4 armor pickups, and every floor tile is reachable", () => {
+  it("the desert map has 16 spawns, 4 armor pickups, 4 power-ups, and every floor tile is reachable", () => {
     expect([ARENA.width, ARENA.height, ARENA.spawns.length, ARENA.armorSpawns.length]).toEqual([32, 32, 16, 4]);
+    expect(ARENA.powerupSpawns.map((p) => p.kind).sort()).toEqual([0, 0, 1, 1]);
     const floor = (x: number, y: number) => tileAt(ARENA, x, y) === 0;
     const start = ARENA.spawns[0]!;
     const seen = new Set([`${Math.floor(start.x)},${Math.floor(start.y)}`]);

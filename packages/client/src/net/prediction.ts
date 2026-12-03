@@ -1,4 +1,4 @@
-import { applyMovement, type MapDef, type PlayerInput } from "@rs/shared";
+import { applyMovement, SPEED_BOOST_MULTIPLIER, type MapDef, type PlayerInput } from "@rs/shared";
 
 /** Visual correction decays with this time constant (≈95% gone after 100 ms). */
 const CORRECTION_TAU_MS = 33;
@@ -12,20 +12,22 @@ export interface Prediction {
   pending: PlayerInput[];
   body: { x: number; y: number; yaw: number };
   alive: boolean;
+  /** Movement speed multiplier from the latest snapshot (SPEED_BOOST_MULTIPLIER while boosted). */
+  speed: number;
   offsetX: number;
   offsetY: number;
   initialized: boolean;
 }
 
 export function createPrediction(map: MapDef): Prediction {
-  return { map, pending: [], body: { x: 0, y: 0, yaw: 0 }, alive: false, offsetX: 0, offsetY: 0, initialized: false };
+  return { map, pending: [], body: { x: 0, y: 0, yaw: 0 }, alive: false, speed: 1, offsetX: 0, offsetY: 0, initialized: false };
 }
 
 /** Applies a locally generated input immediately and remembers it for reconciliation. */
 export function predictInput(pred: Prediction, input: PlayerInput): void {
   pred.pending.push(input);
   if (pred.pending.length > MAX_PENDING) pred.pending.shift();
-  if (pred.initialized && pred.alive) applyMovement(pred.map, pred.body, input);
+  if (pred.initialized && pred.alive) applyMovement(pred.map, pred.body, input, pred.speed);
   else pred.body.yaw = input.yaw;
 }
 
@@ -33,11 +35,13 @@ export interface ServerSelf {
   x: number;
   y: number;
   alive: boolean;
+  speedBoost?: boolean;
 }
 
 /**
- * Rewinds to the authoritative state at `ackInputSeq` and replays unacknowledged inputs.
- * Returns the size of the correction that had to be absorbed (0 when prediction was exact).
+ * Rewinds to the authoritative state at `ackInputSeq` and replays unacknowledged inputs at the
+ * server's current speed. Returns the size of the correction that had to be absorbed (0 when
+ * prediction was exact).
  */
 export function reconcile(pred: Prediction, server: ServerSelf, ackInputSeq: number): number {
   let drop = 0;
@@ -49,8 +53,9 @@ export function reconcile(pred: Prediction, server: ServerSelf, ackInputSeq: num
   pred.body.x = server.x;
   pred.body.y = server.y;
   pred.alive = server.alive;
+  pred.speed = server.speedBoost ? SPEED_BOOST_MULTIPLIER : 1;
   if (server.alive) {
-    for (const input of pred.pending) applyMovement(pred.map, pred.body, input);
+    for (const input of pred.pending) applyMovement(pred.map, pred.body, input, pred.speed);
   }
 
   if (!pred.initialized || !server.alive) {

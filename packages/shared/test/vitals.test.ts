@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { unprotected } from "./util";
 import {
   ARMOR_PICKUP_VALUE,
   ARMOR_RESPAWN_TICKS,
@@ -28,7 +29,7 @@ const ROOM = parseMap("room", [
 function setup(count = 1): { state: MatchState; players: PlayerState[] } {
   const state = createMatch(ROOM, 4);
   const players: PlayerState[] = [];
-  for (let i = 0; i < count; i++) players.push(addPlayer(state, `p${i}`)!);
+  for (let i = 0; i < count; i++) players.push(unprotected(addPlayer(state, `p${i}`)));
   return { state, players };
 }
 

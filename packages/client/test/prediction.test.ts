@@ -1,4 +1,4 @@
-import { ARENA, addPlayer, createMatch, step, type PlayerInput } from "@rs/shared";
+import { ARENA, addPlayer, applyMovement, createMatch, SPEED_BOOST_MULTIPLIER, step, type PlayerInput } from "@rs/shared";
 import { describe, expect, it } from "vitest";
 import { createPrediction, decayCorrection, predictInput, reconcile, viewX, viewY } from "../src/net/prediction";
 
@@ -51,6 +51,32 @@ describe("prediction", () => {
     reconcile(pred, { x: 20.5, y: 20.5, alive: true }, 0);
     expect(pred.offsetX).toBe(0);
     expect(viewX(pred)).toBe(20.5);
+  });
+
+  it("predicts and replays at SPEED_BOOST_MULTIPLIER while the snapshot says speedBoost", () => {
+    const { player, pred } = setup();
+    const start = { x: player.x, y: player.y };
+    reconcile(pred, { ...start, alive: true, speedBoost: true }, 0);
+    const inputs = Array.from({ length: 6 }, (_, i) => input(i + 1, player.yaw));
+    for (const i of inputs) predictInput(pred, i);
+
+    const expected = { ...start, yaw: player.yaw };
+    for (const i of inputs) applyMovement(ARENA, expected, i, SPEED_BOOST_MULTIPLIER);
+    expect(pred.body.x).toBeCloseTo(expected.x, 9);
+    expect(pred.body.y).toBeCloseTo(expected.y, 9);
+
+    // Server acked 3 inputs at boosted speed; replaying the other 3 boosted leaves no correction.
+    const acked = { ...start, yaw: player.yaw };
+    for (const i of inputs.slice(0, 3)) applyMovement(ARENA, acked, i, SPEED_BOOST_MULTIPLIER);
+    expect(reconcile(pred, { x: acked.x, y: acked.y, alive: true, speedBoost: true }, 3)).toBeLessThan(1e-9);
+
+    // Boost ends: further inputs move at normal speed.
+    reconcile(pred, { x: expected.x, y: expected.y, alive: true, speedBoost: false }, 6);
+    predictInput(pred, input(7, player.yaw));
+    const normal = { x: expected.x, y: expected.y, yaw: player.yaw };
+    applyMovement(ARENA, normal, input(7, player.yaw));
+    expect(pred.body.x).toBeCloseTo(normal.x, 9);
+    expect(pred.body.y).toBeCloseTo(normal.y, 9);
   });
 
   it("does not move while dead", () => {

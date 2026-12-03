@@ -51,9 +51,14 @@ export function hudLocalShot(hud: Hud, nowMs: number): void {
   hud.flashUntil = nowMs + FLASH_MS;
 }
 
-function gainMoney(hud: Hud, amount: number, nowMs: number): void {
+export function gainMoney(hud: Hud, amount: number, nowMs: number): void {
   hud.moneyGain = nowMs < hud.moneyUntil ? hud.moneyGain + amount : amount;
   hud.moneyUntil = nowMs + MONEY_MS;
+}
+
+export function pushFeed(hud: Hud, text: string, nowMs: number): void {
+  hud.feed.push({ text, untilMs: nowMs + FEED_MS });
+  if (hud.feed.length > FEED_MAX) hud.feed.shift();
 }
 
 /** Updates HUD state from one snapshot's events. */
@@ -66,8 +71,7 @@ export function hudEvents(hud: Hud, events: readonly MatchEvent[], localId: numb
     } else if (e.kind === EventKind.Kill) {
       if (e.a === localId && !isMonsterId(e.b)) gainMoney(hud, KILL_REWARD, nowMs);
       if (isMonsterId(e.b)) continue;
-      hud.feed.push({ text: `${name(e.a)} killed ${name(e.b)}`, untilMs: nowMs + FEED_MS });
-      if (hud.feed.length > FEED_MAX) hud.feed.shift();
+      pushFeed(hud, `${name(e.a)} killed ${name(e.b)}`, nowMs);
       if (e.b === localId) {
         hud.killedBy = name(e.a);
         hud.respawnAtTick = tick - 1 + RESPAWN_TICKS;
@@ -81,8 +85,7 @@ export function hudEvents(hud: Hud, events: readonly MatchEvent[], localId: numb
         hud.banner = `YOU GOT ${shopItemName(e.b)}!`;
         hud.bannerUntil = nowMs + BANNER_MS;
       } else {
-        hud.feed.push({ text: `${name(e.a)} got ${shopItemName(e.b)} from Vinted`, untilMs: nowMs + FEED_MS });
-        if (hud.feed.length > FEED_MAX) hud.feed.shift();
+        pushFeed(hud, `${name(e.a)} got ${shopItemName(e.b)} from Vinted`, nowMs);
       }
     }
   }

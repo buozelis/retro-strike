@@ -24,6 +24,8 @@ export interface RemoteView {
   y: number;
   yaw: number;
   alive: boolean;
+  protected: boolean;
+  damageBoost: boolean;
 }
 
 export interface MonsterView {
@@ -71,6 +73,8 @@ function writeView(out: RemoteView, p: SnapshotPlayer): void {
   out.y = p.y;
   out.yaw = p.yaw;
   out.alive = p.alive;
+  out.protected = p.protected;
+  out.damageBoost = p.damageBoost;
 }
 
 const bracket = { a: null as BufferedSnapshot | null, b: null as BufferedSnapshot | null, alpha: 1 };
@@ -106,7 +110,7 @@ export function sampleRemotes(buf: SnapshotBuffer, t: number, excludeId: number 
     if (pb.id === excludeId) continue;
     let view = out[count];
     if (!view) {
-      view = { id: 0, x: 0, y: 0, yaw: 0, alive: false };
+      view = { id: 0, x: 0, y: 0, yaw: 0, alive: false, protected: false, damageBoost: false };
       out[count] = view;
     }
     count++;
@@ -119,7 +123,10 @@ export function sampleRemotes(buf: SnapshotBuffer, t: number, excludeId: number 
     view.x = pa.x + (pb.x - pa.x) * alpha;
     view.y = pa.y + (pb.y - pa.y) * alpha;
     view.yaw = pa.yaw + yawDelta(pa.yaw, pb.yaw) * alpha;
-    view.alive = alpha < 1 ? pa.alive : pb.alive;
+    const shown = alpha < 1 ? pa : pb;
+    view.alive = shown.alive;
+    view.protected = shown.protected;
+    view.damageBoost = shown.damageBoost;
   }
   return count;
 }

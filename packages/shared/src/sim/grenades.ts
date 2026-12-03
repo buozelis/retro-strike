@@ -12,10 +12,13 @@ import {
 } from "../constants";
 import { boxHitsWall } from "../map/collide";
 import { hasLineOfSight } from "../map/raycast";
-import { damageMonster, damagePlayer } from "./combat";
+import { attackMultiplier, damageMonster, damagePlayer, endProtection } from "./combat";
 import { EventKind, type GrenadeState, type MatchState, type PlayerState } from "./state";
 
-/** Throws one grenade along the player's yaw if they carry one, the cooldown is over, and fewer than MAX_GRENADES are live. */
+/**
+ * Throws one grenade along the player's yaw if they carry one, the cooldown is over, and fewer
+ * than MAX_GRENADES are live. Throwing ends spawn protection.
+ */
 export function throwGrenade(state: MatchState, player: PlayerState): boolean {
   if (player.life !== "alive" || player.grenades === 0 || state.tick < player.nextThrowTick) return false;
   if (state.grenades.length >= MAX_GRENADES) return false;
@@ -32,6 +35,7 @@ export function throwGrenade(state: MatchState, player: PlayerState): boolean {
   state.nextGrenadeId = (state.nextGrenadeId % 0xffff) + 1;
   player.grenades--;
   player.nextThrowTick = state.tick + GRENADE_THROW_COOLDOWN_TICKS;
+  endProtection(state, player);
   return true;
 }
 
@@ -50,17 +54,21 @@ export function blastDamage(d: number): number {
   return d >= GRENADE_BLAST_RADIUS ? 0 : Math.round(GRENADE_MAX_DAMAGE * (1 - d / GRENADE_BLAST_RADIUS));
 }
 
-/** Damages every living player (thrower included) and monster in range and in line of sight of the blast. */
+/**
+ * Damages every living player (thrower included) and monster in range and in line of sight of the
+ * blast, doubled while the thrower has double damage at the moment of the explosion.
+ */
 function explode(state: MatchState, g: GrenadeState): void {
   state.events.push({ kind: EventKind.Explode, a: g.ownerId, b: g.id, value: 0 });
+  const boost = attackMultiplier(state, g.ownerId);
   for (const p of state.players) {
     if (p.life !== "alive") continue;
     const damage = blastDamage(Math.hypot(p.x - g.x, p.y - g.y));
-    if (damage > 0 && hasLineOfSight(state.map, g.x, g.y, p.x, p.y)) damagePlayer(state, p, g.ownerId, damage);
+    if (damage > 0 && hasLineOfSight(state.map, g.x, g.y, p.x, p.y)) damagePlayer(state, p, g.ownerId, damage * boost);
   }
   for (const m of state.monsters.slice()) {
     const damage = blastDamage(Math.hypot(m.x - g.x, m.y - g.y));
-    if (damage > 0 && hasLineOfSight(state.map, g.x, g.y, m.x, m.y)) damageMonster(state, m, g.ownerId, damage);
+    if (damage > 0 && hasLineOfSight(state.map, g.x, g.y, m.x, m.y)) damageMonster(state, m, g.ownerId, damage * boost);
   }
 }
 

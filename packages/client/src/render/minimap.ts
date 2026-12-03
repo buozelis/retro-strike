@@ -1,4 +1,4 @@
-import { tileAt, type MapDef, type SnapshotDrop } from "@rs/shared";
+import { PowerupKind, tileAt, type MapDef, type SnapshotDrop } from "@rs/shared";
 import { explosionProgress, type Explosion } from "../game/explosions";
 import type { GrenadeView, MonsterView } from "../net/interpolation";
 import { fillRect } from "./font";
@@ -21,6 +21,8 @@ const DROP = PALETTE32[pal(Ramp.Olive, 13)] as number;
 const ARMOR = PALETTE32[pal(Ramp.Blue, 13)] as number;
 const GRENADE = PALETTE32[pal(Ramp.Gray, 15)] as number;
 const BLAST = PALETTE32[pal(Ramp.Orange, 13)] as number;
+const DAMAGE_POWERUP = PALETTE32[pal(Ramp.Purple, 14)] as number;
+const SPEED_POWERUP = PALETTE32[pal(Ramp.Cyan, 14)] as number;
 
 function dot(r: Renderer, wx: number, wy: number, cx: number, cy: number, color: number): void {
   const px = Math.round(LEFT + MINIMAP_SIZE / 2 + (wx - cx) * SCALE) - 1;
@@ -31,7 +33,7 @@ function dot(r: Renderer, wx: number, wy: number, cx: number, cy: number, color:
 
 /**
  * North-up map centred on the local player: walls, the player's facing, monsters, money,
- * available armor, live grenades, and blasts happening at render time `t`.
+ * available armor and power-ups, live grenades, and blasts happening at render time `t`.
  * Other players are deliberately left out.
  */
 export function drawMinimap(
@@ -48,6 +50,7 @@ export function drawMinimap(
   grenadeCount = 0,
   explosions: readonly Explosion[] = [],
   t = 0,
+  powerupMask = 0,
 ): void {
   const pixels = r.pixels;
   for (let py = 0; py < MINIMAP_SIZE; py++) {
@@ -66,6 +69,9 @@ export function drawMinimap(
 
   map.armorSpawns.forEach((a, i) => {
     if (armorMask & (1 << i)) dot(r, a.x, a.y, x, y, ARMOR);
+  });
+  map.powerupSpawns.forEach((p, i) => {
+    if (powerupMask & (1 << i)) dot(r, p.x, p.y, x, y, p.kind === PowerupKind.Damage ? DAMAGE_POWERUP : SPEED_POWERUP);
   });
   for (const d of drops) dot(r, d.x, d.y, x, y, DROP);
   for (let i = 0; i < monsterCount; i++) {

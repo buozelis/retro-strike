@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unarmored } from "./util";
+import { exposed } from "./util";
 import { DAMAGE_PER_HIT, MAX_HEALTH, RESPAWN_TICKS } from "../src/constants";
 import { parseMap } from "../src/map/map";
 import { resolveShot } from "../src/sim/combat";
@@ -16,10 +16,13 @@ const ROOM = parseMap("room", [
   "############",
 ]);
 
+/** Off the target's centre line by more than HEADSHOT_RADIUS: a plain body shot. */
+const BODY = 0.1;
+
 function setup(count: number): { state: MatchState; players: PlayerState[] } {
   const state = createMatch(ROOM, 7);
   const players: PlayerState[] = [];
-  for (let i = 0; i < count; i++) players.push(unarmored(addPlayer(state, `p${i + 1}`)));
+  for (let i = 0; i < count; i++) players.push(exposed(addPlayer(state, `p${i + 1}`)));
   return { state, players };
 }
 
@@ -34,7 +37,7 @@ describe("resolveShot", () => {
     const { state, players } = setup(2);
     const [a, b] = players as [PlayerState, PlayerState];
     place(a, 1.5, 1.5);
-    place(b, 8.5, 1.5);
+    place(b, 8.5, 1.5 + BODY);
     resolveShot(state, a);
     expect(b.health).toBe(MAX_HEALTH - DAMAGE_PER_HIT);
     expect(state.events).toEqual([
@@ -67,7 +70,7 @@ describe("resolveShot", () => {
     const [a, far, near] = players as [PlayerState, PlayerState, PlayerState];
     place(a, 1.5, 2.5);
     place(far, 9.5, 2.5);
-    place(near, 4.5, 2.5);
+    place(near, 4.5, 2.5 + BODY);
     resolveShot(state, a);
     expect(near.health).toBe(MAX_HEALTH - DAMAGE_PER_HIT);
     expect(far.health).toBe(MAX_HEALTH);
@@ -77,7 +80,7 @@ describe("resolveShot", () => {
     const { state, players } = setup(2);
     const [a, b] = players as [PlayerState, PlayerState];
     place(a, 1.5, 1.5);
-    place(b, 6.5, 1.5);
+    place(b, 6.5, 1.5 + BODY);
     state.tick = 100;
     for (let i = 0; i < 4; i++) resolveShot(state, a);
     expect(b.health).toBe(0);
@@ -104,7 +107,7 @@ describe("resolveShot", () => {
     const [a, b] = players as [PlayerState, PlayerState];
     place(a, 1.5, 1.5);
     place(b, 6.5, 4.5); // has since moved out of the line of fire
-    resolveShot(state, a, new Map([[b.id, { x: 6.5, y: 1.5, alive: true }]]));
+    resolveShot(state, a, new Map([[b.id, { x: 6.5, y: 1.5 + BODY, alive: true }]]));
     expect(b.health).toBe(MAX_HEALTH - DAMAGE_PER_HIT);
   });
 

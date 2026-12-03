@@ -1,5 +1,6 @@
 import { ARENA, DropKind, EventKind, gunOf, MonsterKind, TICK_MS, type PlayerInput, type SnapshotMsg } from "@rs/shared";
-import { sfx, unlockAudio } from "./audio/sfx";
+import { feedbackSfx, sfx, unlockAudio } from "./audio/sfx";
+import { createFeedback, feedbackEvents } from "./game/feedback";
 import { createControls, requestLock, sampleInput } from "./input/controls";
 import { startSession, tickSession, type Session } from "./game/session";
 import { addExplosion, explosionProgress, pruneExplosions, type Explosion } from "./game/explosions";
@@ -23,7 +24,9 @@ import { explosionFrame, GRENADE_SPRITE } from "./render/grenade-sprite";
 import { MONSTER_SPRITE } from "./render/monster-sprite";
 import { MONEY_SPRITE } from "./render/pickup-sprite";
 import { GIFT_SPRITE, VINTED_SPRITE } from "./render/vinted-sprite";
-import { PLAYER_DEF, tintForPlayer } from "./render/player-sprite";
+import { PLAYER_DEF, remoteTint, tintForPlayer } from "./render/player-sprite";
+import { powerupSprite } from "./render/powerup-sprite";
+import { drawFeedback } from "./render/feedback-hud";
 import { drawBillboards, NO_TINT, type Billboard } from "./render/sprites";
 import { createDevOverlay } from "./ui/dev-overlay";
 import { reconnectDelayMs } from "./net/socket";
@@ -50,6 +53,7 @@ const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
 const renderer = createRenderer();
 const dev = createDevOverlay();
 const hud = createHud();
+const feedback = createFeedback();
 const remotes: RemoteView[] = [];
 const monsters: MonsterView[] = [];
 const grenades: GrenadeView[] = [];
@@ -74,6 +78,8 @@ document.getElementById("pause")?.addEventListener("click", () => requestLock(ca
 function onSnapshot(s: Session, msg: SnapshotMsg): void {
   const now = performance.now();
   hudEvents(hud, msg.events, s.localId, s.names, msg.tick, now);
+  feedbackEvents(feedback, hud, msg.events, s.localId, s.names, now);
+  feedbackSfx(msg.events, s.localId);
   for (const e of msg.events) {
     if (e.kind === EventKind.Shot && e.a !== s.localId) sfx.remoteShot();
     else if (e.kind === EventKind.Hit && e.a === s.localId) sfx.hit();
@@ -106,6 +112,7 @@ function join(name: string, reconnecting: boolean): void {
   if (session) return;
   yawSynced = false;
   Object.assign(hud, createHud());
+  Object.assign(feedback, createFeedback());
   explosions.length = 0;
   let joined = false;
   let rejection: string | null = null;
@@ -205,7 +212,8 @@ function frame(now: number): void {
     };
     for (let i = 0; i < remoteCount; i++) {
       const v = remotes[i] as RemoteView;
-      if (v.alive) add(v.x, v.y, PLAYER_DEF, tintForPlayer(v.id));
+      const tint = remoteTint(tintForPlayer(v.id), v, now);
+      if (v.alive && tint) add(v.x, v.y, PLAYER_DEF, tint);
     }
     for (let i = 0; i < monsterCount; i++) {
       const m = monsters[i] as MonsterView;
@@ -214,6 +222,9 @@ function frame(now: number): void {
     for (const d of drops) add(d.x, d.y, d.kind === DropKind.Gift ? GIFT_SPRITE : MONEY_SPRITE, NO_TINT);
     ARENA.armorSpawns.forEach((a, i) => {
       if (s.armorMask & (1 << i)) add(a.x, a.y, ARMOR_SPRITE, NO_TINT);
+    });
+    ARENA.powerupSpawns.forEach((p, i) => {
+      if (s.powerupMask & (1 << i)) add(p.x, p.y, powerupSprite(p.kind, now), NO_TINT);
     });
     for (let i = 0; i < grenadeCount; i++) add((grenades[i] as GrenadeView).x, (grenades[i] as GrenadeView).y, GRENADE_SPRITE, NO_TINT);
     for (const e of explosions) {
@@ -227,6 +238,7 @@ function frame(now: number): void {
     }
     drawBillboards(renderer, camera, billboards, count);
     drawHud(renderer, hud, s.self, s.tick, now);
+    drawFeedback(renderer, feedback, s.self, now);
     const shopShown = controls.shopOpen && s.self?.alive === true;
     if (shopShown) shopOpenedOnce = true;
     if (controls.toggleTips) {
@@ -236,7 +248,7 @@ function frame(now: number): void {
     const tip = tipFor(now, joinedAtMs, shopOpenedOnce, tipsForced);
     if (tip !== null && s.self?.alive && !shopShown) drawTip(renderer, tip);
     if (controls.minimapOn) {
-      drawMinimap(renderer, ARENA, camera.x, camera.y, camera.yaw, monsters, monsterCount, drops, s.armorMask, grenades, grenadeCount, explosions, t);
+      drawMinimap(renderer, ARENA, camera.x, camera.y, camera.yaw, monsters, monsterCount, drops, s.armorMask, grenades, grenadeCount, explosions, t, s.powerupMask);
     }
     if (shopShown && s.self) drawShop(renderer, s.self);
     if (controls.keys.has("Tab")) drawScoreboard(renderer, s.players, s.names, s.localId);

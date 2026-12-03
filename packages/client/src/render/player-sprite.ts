@@ -91,3 +91,21 @@ export const PLAYER_DEF: SpriteDef = { width: SPRITE_W, height: SPRITE_H, data: 
 export function tintForPlayer(id: number): Uint8Array {
   return TINTS[(id - 1) % TINTS.length] as Uint8Array;
 }
+
+const rampTint = (ramp: number, lift: number) => Uint8Array.from({ length: 256 }, (_, i) => pal(ramp, (i & 15) + lift));
+/** Spawn-protected players flash a pale cyan ghost. */
+export const PROTECTED_TINT = rampTint(Ramp.Cyan, 5);
+/** Players with DOUBLE DAMAGE pulse red. */
+export const DAMAGE_BOOST_TINT = rampTint(Ramp.Red, 2);
+const PROTECTED_FLICKER_MS = 100;
+const DAMAGE_PULSE_MS = 250;
+
+/**
+ * Tint for a remote player this frame, or null to skip drawing it (the protected flicker:
+ * hidden and ghost-tinted on alternating PROTECTED_FLICKER_MS frames).
+ */
+export function remoteTint(base: Uint8Array, flags: { protected: boolean; damageBoost: boolean }, nowMs: number): Uint8Array | null {
+  if (flags.protected) return Math.floor(nowMs / PROTECTED_FLICKER_MS) % 2 === 0 ? null : PROTECTED_TINT;
+  if (flags.damageBoost && Math.floor(nowMs / DAMAGE_PULSE_MS) % 2 === 0) return DAMAGE_BOOST_TINT;
+  return base;
+}
