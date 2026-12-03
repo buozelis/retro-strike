@@ -16,6 +16,13 @@ describe("parseMap", () => {
     ]);
   });
 
+  it("parses monster spawn points as floor", () => {
+    const map = parseMap("t", ["####", "#m>#", "####"]);
+    expect(tileAt(map, 1, 1)).toBe(0);
+    expect(map.monsterSpawns).toEqual([{ x: 1.5, y: 1.5 }]);
+    expect(ARENA.monsterSpawns.length).toBeGreaterThanOrEqual(8);
+  });
+
   it("treats outside the map as wall", () => {
     const map = parseMap("t", ["###", "#.#", "###"]);
     expect(tileAt(map, -1, 1)).toBe(1);

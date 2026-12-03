@@ -63,4 +63,6 @@ export const sfx = {
   death: () => playTone("square", 400, 60, 0.35, 0.6),
   respawn: () => playTone("triangle", 300, 900, 0.3, 0.3),
   empty: () => playTone("square", 900, 800, 0.08, 0.03),
+  pickup: () => playTone("square", 900, 1500, 0.15, 0.1),
+  buy: () => playTone("triangle", 500, 1000, 0.25, 0.15),
 };

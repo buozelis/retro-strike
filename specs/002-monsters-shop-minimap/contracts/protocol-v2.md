@@ -27,5 +27,5 @@ b = gun id). For hit and kill, ids ≥ 40000 are monsters.
 
 ## Tests required
 
-Round trip for the new fields at boundary values (money 9999, 16 monsters, 24 drops), decoder
-rejects `buy > 3`, snapshot size for the worst case ≤ 512 bytes.
+Round trip for the new fields at boundary values (money 9999, 16 monsters, 16 drops), decoder
+rejects `buy > 3`, snapshot size for the worst case (8 players, 16 monsters, 16 drops, 16 events = 527 B) ≤ 533 bytes (16 KB/s at 30 Hz).

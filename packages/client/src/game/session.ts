@@ -98,7 +98,7 @@ function handleSnapshot(session: Session, msg: SnapshotMsg): void {
   session.rttMs = msg.rttMs;
   session.tick = msg.tick;
   session.players = msg.players;
-  pushSnapshot(session.snapshots, performance.now(), msg.tick, msg.players);
+  pushSnapshot(session.snapshots, performance.now(), msg.tick, msg.players, msg.monsters, msg.drops);
   const self = msg.players.find((p) => p.id === session.localId) ?? null;
   session.self = self;
   if (self) reconcile(session.prediction, self, msg.ackInputSeq);

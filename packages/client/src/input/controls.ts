@@ -9,16 +9,32 @@ export interface Controls {
   locked: boolean;
   keys: Set<string>;
   firing: boolean;
+  shopOpen: boolean;
+  minimapOn: boolean;
+  /** Gun id picked in the shop, sent with the next input. */
+  pendingBuy: number;
 }
 
+const BUY_KEYS: Record<string, number> = { Digit1: 1, Digit2: 2, Digit3: 3 };
+
 export function createControls(canvas: HTMLCanvasElement, onLockChange: (locked: boolean) => void): Controls {
-  const c: Controls = { yaw: 0, sensitivity: 1, locked: false, keys: new Set(), firing: false };
+  const c: Controls = {
+    yaw: 0,
+    sensitivity: 1,
+    locked: false,
+    keys: new Set(),
+    firing: false,
+    shopOpen: false,
+    minimapOn: true,
+    pendingBuy: 0,
+  };
 
   document.addEventListener("pointerlockchange", () => {
     c.locked = document.pointerLockElement === canvas;
     if (!c.locked) {
       c.keys.clear();
       c.firing = false;
+      c.shopOpen = false;
     }
     onLockChange(c.locked);
   });
@@ -35,6 +51,13 @@ export function createControls(canvas: HTMLCanvasElement, onLockChange: (locked:
     if (!c.locked) return;
     c.keys.add(e.code);
     if (e.code === "Tab") e.preventDefault();
+    if (e.repeat) return;
+    if (e.code === "KeyB") c.shopOpen = !c.shopOpen;
+    else if (e.code === "KeyM") c.minimapOn = !c.minimapOn;
+    else if (c.shopOpen && e.code in BUY_KEYS) {
+      c.pendingBuy = BUY_KEYS[e.code] as number;
+      c.shopOpen = false;
+    }
   });
   window.addEventListener("keyup", (e) => c.keys.delete(e.code));
   window.addEventListener("blur", () => {
@@ -56,6 +79,8 @@ function axis(keys: Set<string>, positive: string[], negative: string[]): -1 | 0
 }
 
 export function sampleInput(c: Controls, seq: number): PlayerInput {
+  const buy = c.pendingBuy;
+  c.pendingBuy = 0;
   return {
     seq,
     moveForward: axis(c.keys, ["KeyW", "ArrowUp"], ["KeyS", "ArrowDown"]),
@@ -63,5 +88,6 @@ export function sampleInput(c: Controls, seq: number): PlayerInput {
     yaw: c.yaw,
     fire: c.firing,
     reload: c.keys.has("KeyR"),
+    buy,
   };
 }

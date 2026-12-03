@@ -1,7 +1,9 @@
-import { DAMAGE_PER_HIT, PLAYER_RADIUS, RESPAWN_TICKS, WEAPON_RANGE } from "../constants";
+import { KILL_REWARD, MONSTER_RADIUS, PLAYER_RADIUS, RESPAWN_TICKS, WEAPON_RANGE } from "../constants";
 import { castRay, createRayHit } from "../map/raycast";
-import { EventKind, type MatchState, type PlayerState } from "./state";
+import { addMoney, dropMoney } from "./economy";
+import { EventKind, findPlayer, isMonsterId, type MatchState, type MonsterState, type PlayerState } from "./state";
 import { cancelReload } from "./weapon";
+import { gunOf, PELLET_SPREAD } from "./weapons";
 
 export interface TargetPosition {
   x: number;
@@ -9,10 +11,14 @@ export interface TargetPosition {
   alive: boolean;
 }
 
-/** Where each target was at the tick the shooter saw (lag compensation), by player id. */
+/** Where each player was at the tick the shooter saw (lag compensation), by player id. */
 export type TargetPositions = ReadonlyMap<number, TargetPosition>;
 
+type Target = PlayerState | MonsterState;
+
 const wallHit = createRayHit();
+const hitTargets: Target[] = [];
+const hitDamage: number[] = [];
 
 /** Distance along the unit ray (ox,oy)+(dx,dy)·t to a circle, or Infinity if it misses. */
 function rayCircle(ox: number, oy: number, dx: number, dy: number, cx: number, cy: number, r: number): number {
@@ -26,41 +32,83 @@ function rayCircle(ox: number, oy: number, dx: number, dy: number, cx: number, c
   return Math.max(0, along - Math.sqrt(r2 - perp2));
 }
 
-/**
- * Hitscan from `shooter` along its yaw. The closest living target before the first wall takes
- * `DAMAGE_PER_HIT`; at 0 health it dies and the shooter scores a kill. Targets are taken from
- * `rewound` when present there, otherwise from their current position.
- */
-export function resolveShot(state: MatchState, shooter: PlayerState, rewound?: TargetPositions): void {
-  state.events.push({ kind: EventKind.Shot, a: shooter.id, b: 0, value: 0 });
-
-  const dx = Math.cos(shooter.yaw);
-  const dy = Math.sin(shooter.yaw);
-  const wallT = castRay(state.map, shooter.x, shooter.y, dx, dy, WEAPON_RANGE, wallHit) ? wallHit.t : WEAPON_RANGE;
-
-  let victim: PlayerState | null = null;
-  let bestT = wallT;
+/** The closest living player or monster hit by a ray from `shooter` before the first wall. */
+function traceShot(state: MatchState, shooter: PlayerState, yaw: number, rewound?: TargetPositions): Target | null {
+  const dx = Math.cos(yaw);
+  const dy = Math.sin(yaw);
+  let bestT = castRay(state.map, shooter.x, shooter.y, dx, dy, WEAPON_RANGE, wallHit) ? wallHit.t : WEAPON_RANGE;
+  let best: Target | null = null;
   for (const target of state.players) {
     if (target === shooter || target.life !== "alive") continue;
     const past = rewound?.get(target.id);
     if (past && !past.alive) continue;
     const pos = past ?? target;
     const t = rayCircle(shooter.x, shooter.y, dx, dy, pos.x, pos.y, PLAYER_RADIUS);
-    if (t < bestT) {
-      bestT = t;
-      victim = target;
-    }
+    if (t < bestT) [bestT, best] = [t, target];
   }
-  if (!victim) return;
+  for (const monster of state.monsters) {
+    const t = rayCircle(shooter.x, shooter.y, dx, dy, monster.x, monster.y, MONSTER_RADIUS);
+    if (t < bestT) [bestT, best] = [t, monster];
+  }
+  return best;
+}
 
-  victim.health = Math.max(0, victim.health - DAMAGE_PER_HIT);
-  state.events.push({ kind: EventKind.Hit, a: shooter.id, b: victim.id, value: DAMAGE_PER_HIT });
+/**
+ * Damages a player. At 0 health they die; a player attacker scores a kill and the kill reward,
+ * a monster attacker (`attackerId` ≥ MONSTER_ID_BASE) scores nothing.
+ */
+export function damagePlayer(state: MatchState, victim: PlayerState, attackerId: number, damage: number): void {
+  victim.health = Math.max(0, victim.health - damage);
+  state.events.push({ kind: EventKind.Hit, a: attackerId, b: victim.id, value: damage });
   if (victim.health > 0) return;
 
   victim.life = "dead";
   victim.respawnAtTick = state.tick + RESPAWN_TICKS;
   cancelReload(victim);
-  shooter.kills++;
   victim.deaths++;
-  state.events.push({ kind: EventKind.Kill, a: shooter.id, b: victim.id, value: 0 });
+  const killer = isMonsterId(attackerId) ? undefined : findPlayer(state, attackerId);
+  if (killer) {
+    killer.kills++;
+    addMoney(killer, KILL_REWARD);
+  }
+  state.events.push({ kind: EventKind.Kill, a: attackerId, b: victim.id, value: 0 });
+}
+
+function damageMonster(state: MatchState, monster: MonsterState, attacker: PlayerState, damage: number): void {
+  monster.health = Math.max(0, monster.health - damage);
+  state.events.push({ kind: EventKind.Hit, a: attacker.id, b: monster.id, value: damage });
+  if (monster.health > 0) return;
+
+  state.monsters.splice(state.monsters.indexOf(monster), 1);
+  dropMoney(state, monster.x, monster.y);
+  state.events.push({ kind: EventKind.Kill, a: attacker.id, b: monster.id, value: 0 });
+}
+
+/**
+ * Hitscan from `shooter` with its current gun. Each pellet hits the closest living player or
+ * monster before the first wall; pellet damage is summed per target into one hit. Players are
+ * taken from `rewound` when present there; monsters are always tested where they are now.
+ */
+export function resolveShot(state: MatchState, shooter: PlayerState, rewound?: TargetPositions): void {
+  state.events.push({ kind: EventKind.Shot, a: shooter.id, b: 0, value: 0 });
+
+  const gun = gunOf(shooter.weapon);
+  hitTargets.length = 0;
+  hitDamage.length = 0;
+  for (let i = 0; i < gun.pellets; i++) {
+    const target = traceShot(state, shooter, shooter.yaw + (i - (gun.pellets - 1) / 2) * PELLET_SPREAD, rewound);
+    if (!target) continue;
+    const at = hitTargets.indexOf(target);
+    if (at === -1) {
+      hitTargets.push(target);
+      hitDamage.push(gun.damage);
+    } else hitDamage[at] = (hitDamage[at] as number) + gun.damage;
+  }
+
+  for (let i = 0; i < hitTargets.length; i++) {
+    const target = hitTargets[i] as Target;
+    const damage = hitDamage[i] as number;
+    if ("life" in target) damagePlayer(state, target, shooter.id, damage);
+    else damageMonster(state, target, shooter, damage);
+  }
 }

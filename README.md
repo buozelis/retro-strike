@@ -6,7 +6,8 @@ shared map, server-authoritative netcode.
 **Play:** https://game--retro-strike.playground.vinted.dev
 
 Controls: click to play, WASD move, mouse aim, left click fire, R reload, hold Tab for the
-scoreboard, Esc for the menu (mouse sensitivity).
+scoreboard, B shop (then 1 SMG, 2 shotgun, 3 heavy rifle), M minimap, Esc for the menu (mouse
+sensitivity). Monsters roam the arena; kill them for money drops and spend it in the shop.
 
 ## Run locally
 

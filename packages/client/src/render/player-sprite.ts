@@ -1,4 +1,5 @@
 import { pal, Ramp, TRANSPARENT } from "./palette";
+import type { SpriteDef } from "./sprite-def";
 
 // Original 24×40 front-facing soldier, authored for this project (see ASSETS.md).
 // `g`/`G`/`d` use the green ramp, which is recoloured per player.
@@ -77,6 +78,8 @@ export const TINTS: Uint8Array[] = TINT_RAMPS.map((ramp) => {
   for (let i = 0; i < 256; i++) table[i] = i >> 4 === Ramp.Green ? ramp * 16 + (i & 15) : i;
   return table;
 });
+
+export const PLAYER_DEF: SpriteDef = { width: SPRITE_W, height: SPRITE_H, data: PLAYER_SPRITE, worldHeight: 0.9 };
 
 export function tintForPlayer(id: number): Uint8Array {
   return TINTS[(id - 1) % TINTS.length] as Uint8Array;

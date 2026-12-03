@@ -66,6 +66,19 @@ export interface SnapshotPlayer {
   ammo: number;
   kills: number;
   deaths: number;
+  money: number;
+  weapon: number;
+}
+export interface SnapshotMonster {
+  id: number;
+  x: number;
+  y: number;
+  health: number;
+}
+export interface SnapshotDrop {
+  id: number;
+  x: number;
+  y: number;
 }
 export interface SnapshotMsg {
   type: typeof MsgType.Snapshot;
@@ -73,6 +86,8 @@ export interface SnapshotMsg {
   ackInputSeq: number;
   rttMs: number;
   players: SnapshotPlayer[];
+  monsters: SnapshotMonster[];
+  drops: SnapshotDrop[];
   events: MatchEvent[];
 }
 export interface PingMsg {

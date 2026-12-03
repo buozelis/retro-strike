@@ -1,7 +1,8 @@
-import { MAGAZINE_SIZE, MAX_HEALTH } from "../constants";
+import { MAX_HEALTH } from "../constants";
 import type { SpawnPoint } from "../map/map";
 import { nextInt } from "../rng";
 import { EventKind, type MatchState, type PlayerState } from "./state";
+import { GUNS, GunId } from "./weapons";
 
 const candidates: SpawnPoint[] = [];
 
@@ -40,7 +41,8 @@ export function respawnPlayer(state: MatchState, player: PlayerState): void {
   placeAtSpawn(state, player);
   player.life = "alive";
   player.health = MAX_HEALTH;
-  player.ammo = MAGAZINE_SIZE;
+  player.weapon = GunId.Rifle;
+  player.ammo = GUNS[GunId.Rifle]!.magazine;
   player.respawnAtTick = null;
   player.reloadDoneTick = null;
   player.nextFireTick = state.tick;

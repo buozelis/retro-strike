@@ -1,6 +1,7 @@
 import { MAGAZINE_SIZE, MAX_HEALTH, MAX_PLAYERS, NAME_MAX_LENGTH } from "../constants";
 import { chooseSpawnPoint } from "./spawn";
 import type { MatchState, PlayerState } from "./state";
+import { GunId } from "./weapons";
 
 /** Returns the display name to use, or null if nothing usable remains. */
 export function sanitizeName(raw: string): string | null {
@@ -30,6 +31,8 @@ export function addPlayer(state: MatchState, name: string): PlayerState | null {
     kills: 0,
     deaths: 0,
     lastInputSeq: 0,
+    money: 0,
+    weapon: GunId.Rifle,
   };
   // Ids only increase, so appending keeps players sorted by id.
   state.players.push(player);

@@ -11,6 +11,7 @@ export interface MapDef {
   /** Row-major; 0 = floor, 1..9 = wall texture id. */
   tiles: Uint8Array;
   spawns: SpawnPoint[];
+  monsterSpawns: { x: number; y: number }[];
 }
 
 const SPAWN_YAW: Record<string, number> = {
@@ -22,7 +23,8 @@ const SPAWN_YAW: Record<string, number> = {
 
 /**
  * Parses an ASCII grid. `#` = wall texture 1, `1`-`9` = wall texture id, `.` = floor,
- * `>` `v` `<` `^` = floor with a spawn point facing that direction.
+ * `>` `v` `<` `^` = floor with a spawn point facing that direction, `m` = floor with a monster
+ * spawn point.
  */
 export function parseMap(id: string, rows: readonly string[]): MapDef {
   const height = rows.length;
@@ -31,6 +33,7 @@ export function parseMap(id: string, rows: readonly string[]): MapDef {
 
   const tiles = new Uint8Array(width * height);
   const spawns: SpawnPoint[] = [];
+  const monsterSpawns: { x: number; y: number }[] = [];
 
   rows.forEach((row, y) => {
     if (row.length !== width) throw new Error(`map ${id}: row ${y} has length ${row.length}`);
@@ -41,7 +44,10 @@ export function parseMap(id: string, rows: readonly string[]): MapDef {
       if (ch === "#") tile = 1;
       else if (ch >= "1" && ch <= "9") tile = ch.charCodeAt(0) - 48;
       else if (ch === ".") tile = 0;
-      else if (ch in SPAWN_YAW) {
+      else if (ch === "m") {
+        tile = 0;
+        monsterSpawns.push({ x: x + 0.5, y: y + 0.5 });
+      } else if (ch in SPAWN_YAW) {
         tile = 0;
         spawns.push({ x: x + 0.5, y: y + 0.5, yaw: SPAWN_YAW[ch] as number });
       } else throw new Error(`map ${id}: unknown tile '${ch}' at ${x},${y}`);
@@ -50,7 +56,7 @@ export function parseMap(id: string, rows: readonly string[]): MapDef {
     }
   });
 
-  return { id, width, height, tiles, spawns };
+  return { id, width, height, tiles, spawns, monsterSpawns };
 }
 
 /** Tile id at integer tile coordinates; outside the map counts as wall. */

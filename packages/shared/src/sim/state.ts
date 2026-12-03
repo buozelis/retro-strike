@@ -1,3 +1,4 @@
+import { MONSTER_ID_BASE } from "../constants";
 import type { MapDef } from "../map/map";
 
 export type Life = "alive" | "dead";
@@ -17,6 +18,28 @@ export interface PlayerState {
   kills: number;
   deaths: number;
   lastInputSeq: number;
+  money: number;
+  /** Gun id, see `GUNS`. */
+  weapon: number;
+}
+
+export interface MonsterState {
+  id: number;
+  x: number;
+  y: number;
+  heading: number;
+  health: number;
+  /** Player being chased, 0 when wandering. */
+  targetId: number;
+  nextThinkTick: number;
+  nextBiteTick: number;
+}
+
+export interface Drop {
+  id: number;
+  x: number;
+  y: number;
+  expiresAtTick: number;
 }
 
 export const EventKind = {
@@ -24,10 +47,16 @@ export const EventKind = {
   Hit: 2,
   Kill: 3,
   Respawn: 4,
+  Pickup: 5,
+  Buy: 6,
 } as const;
 export type EventKind = (typeof EventKind)[keyof typeof EventKind];
 
-/** shot: a=shooter. hit: a=shooter, b=victim, value=damage. kill: a=killer, b=victim. respawn: a=player. */
+/**
+ * shot: a=shooter. hit: a=attacker, b=victim, value=damage. kill: a=killer, b=victim.
+ * respawn: a=player. pickup: a=player, b=drop, value=dollars/10. buy: a=player, b=gun.
+ * Ids ≥ MONSTER_ID_BASE are monsters.
+ */
 export interface MatchEvent {
   kind: EventKind;
   a: number;
@@ -42,6 +71,8 @@ export interface PlayerInput {
   yaw: number;
   fire: boolean;
   reload: boolean;
+  /** 0 = nothing, otherwise the gun id to buy. */
+  buy: number;
 }
 
 export interface MatchState {
@@ -50,6 +81,13 @@ export interface MatchState {
   /** Always sorted by id ascending. */
   players: PlayerState[];
   nextPlayerId: number;
+  /** In spawn order. */
+  monsters: MonsterState[];
+  nextMonsterId: number;
+  nextMonsterSpawnTick: number;
+  /** Oldest first. */
+  drops: Drop[];
+  nextDropId: number;
   /** Events produced by the most recent step only. */
   events: MatchEvent[];
   /** Static map data; not part of the evolving state. */
@@ -57,9 +95,25 @@ export interface MatchState {
 }
 
 export function createMatch(map: MapDef, seed: number): MatchState {
-  return { tick: 0, rngState: seed >>> 0, players: [], nextPlayerId: 1, events: [], map };
+  return {
+    tick: 0,
+    rngState: seed >>> 0,
+    players: [],
+    nextPlayerId: 1,
+    monsters: [],
+    nextMonsterId: MONSTER_ID_BASE,
+    nextMonsterSpawnTick: 0,
+    drops: [],
+    nextDropId: 1,
+    events: [],
+    map,
+  };
 }
 
 export function findPlayer(state: MatchState, id: number): PlayerState | undefined {
   return state.players.find((p) => p.id === id);
+}
+
+export function isMonsterId(id: number): boolean {
+  return id >= MONSTER_ID_BASE;
 }

@@ -1,6 +1,15 @@
 import { INTERP_DELAY_MS, TICK_MS, type SnapshotPlayer } from "@rs/shared";
 import { describe, expect, it } from "vitest";
-import { createSnapshotBuffer, pushSnapshot, renderServerTime, sampleRemotes, type RemoteView } from "../src/net/interpolation";
+import {
+  createSnapshotBuffer,
+  pushSnapshot,
+  renderServerTime,
+  sampleDrops,
+  sampleMonsters,
+  sampleRemotes,
+  type MonsterView,
+  type RemoteView,
+} from "../src/net/interpolation";
 
 const player = (id: number, x: number, yaw = 0, alive = true): SnapshotPlayer => ({
   id,
@@ -13,6 +22,8 @@ const player = (id: number, x: number, yaw = 0, alive = true): SnapshotPlayer =>
   ammo: 30,
   kills: 0,
   deaths: 0,
+  money: 0,
+  weapon: 0,
 });
 
 describe("interpolation", () => {
@@ -66,5 +77,19 @@ describe("interpolation", () => {
     const first = out[0];
     sampleRemotes(buf, 0, null, out);
     expect(out[0]).toBe(first);
+  });
+
+  it("lerps monsters, hides dead ones with their snapshot, and shows drops", () => {
+    const buf = createSnapshotBuffer();
+    const m = (id: number, x: number) => ({ id, x, y: 2, health: 60 });
+    pushSnapshot(buf, 0, 0, [], [m(40000, 0), m(40001, 5)], []);
+    pushSnapshot(buf, TICK_MS, 1, [], [m(40000, 1)], [{ id: 1, x: 5, y: 2 }]);
+    const out: MonsterView[] = [];
+    expect(sampleMonsters(buf, TICK_MS / 2, out)).toBe(2);
+    expect(out[0]!.x).toBeCloseTo(0.5);
+    expect(out[1]!.x).toBe(5);
+    expect(sampleDrops(buf, TICK_MS / 2)).toEqual([]);
+    expect(sampleMonsters(buf, TICK_MS, out)).toBe(1);
+    expect(sampleDrops(buf, TICK_MS)).toEqual([{ id: 1, x: 5, y: 2 }]);
   });
 });

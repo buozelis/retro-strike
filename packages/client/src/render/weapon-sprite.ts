@@ -24,6 +24,75 @@ const GUN = [
   "..kSSssk......kSSssk..",
 ];
 
+const SMG = [
+  "......................",
+  "......................",
+  "......................",
+  "......................",
+  "..........kk..........",
+  ".........kwwk.........",
+  ".........kWwk.........",
+  "........kkWwkk........",
+  "........kWWwwk........",
+  ".......kkWWwwkk.......",
+  ".......kWWWwwwk.......",
+  "......kkWWWwwwkk......",
+  "......kWWkkkkwwk......",
+  ".....kssWkWWkwssk.....",
+  "....ksssWkWWkwsssk....",
+  "....kssskkWWkksssk....",
+  "...kssssk.kk.kssssk...",
+  "...kSsssk....kSsssk...",
+  "..kSSssk......kSSssk..",
+  "..kSSssk......kSSssk..",
+];
+
+const SHOTGUN = [
+  "......................",
+  "........kkkkkk........",
+  "........kwwkwwk.......",
+  "........kWwkWwk.......",
+  "........kWwkWwk.......",
+  "........kWwkWwk.......",
+  "........kWwkWwk.......",
+  ".......kkWwkWwkk......",
+  ".......kBBBBBBBk......",
+  ".......kbbbbbbbk......",
+  ".......kBBBBBBBk......",
+  "......kkWwkkWwkkk.....",
+  "......kbWWwwwwWbk.....",
+  ".....kbbbWWwwWbbbk....",
+  "....kssbbbbbbbbbssk...",
+  "....ksssbbbbbbbsssk...",
+  "...kssssskkkkkssssk...",
+  "...kSsssk.....kSsssk..",
+  "..kSSssk.......kSSssk.",
+  "..kSSssk.......kSSssk.",
+];
+
+const HEAVY = [
+  ".........kkkk.........",
+  "........kWwwWk........",
+  "........kkkkkk........",
+  "..........kk..........",
+  ".........kwwk.........",
+  ".........kWwk.........",
+  ".........kWwk.........",
+  ".........kWwk.........",
+  "........kkWwkk........",
+  "........kWWwwk........",
+  ".......kkkkkkkk.......",
+  ".......kWwwwwwWk......",
+  "......kkkkkkkkkk......",
+  ".....kBBBWWwwBBBk.....",
+  ".....kBBBBBBBBBBk.....",
+  "....kssBBBBBBBBssk....",
+  "....ksssBBBBBBsssk....",
+  "...kssssskkkkssssk....",
+  "..kSSssk......kSSssk..",
+  "..kSSssk......kSSssk..",
+];
+
 const FLASH = [
   "....y..y....",
   ".y..yyyy..y.",
@@ -65,4 +134,6 @@ function bitmap(rows: string[]): Bitmap {
 }
 
 export const GUN_SPRITE = bitmap(GUN);
+/** First-person view per gun id (rifle, SMG, shotgun, heavy rifle). */
+export const GUN_SPRITES: readonly Bitmap[] = [GUN_SPRITE, bitmap(SMG), bitmap(SHOTGUN), bitmap(HEAVY)];
 export const FLASH_SPRITE = bitmap(FLASH);

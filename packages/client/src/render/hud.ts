@@ -1,19 +1,21 @@
-import { EventKind, MAGAZINE_SIZE, RESPAWN_TICKS, TICK_MS, type MatchEvent, type SnapshotPlayer } from "@rs/shared";
+import { EventKind, gunOf, isMonsterId, KILL_REWARD, RESPAWN_TICKS, TICK_MS, type MatchEvent, type SnapshotPlayer } from "@rs/shared";
 import { CHAR_H, drawText, fillRect, textWidth } from "./font";
 import { pal, PALETTE32, Ramp, TRANSPARENT } from "./palette";
 import { SCREEN_H, SCREEN_W, type Renderer } from "./raycaster";
-import { FLASH_SPRITE, GUN_SPRITE, type Bitmap } from "./weapon-sprite";
+import { FLASH_SPRITE, GUN_SPRITES, type Bitmap } from "./weapon-sprite";
 
 const FEED_MS = 4000;
 const FEED_MAX = 4;
 const HIT_MARKER_MS = 150;
 const DAMAGE_MS = 300;
 const FLASH_MS = 60;
+const MONEY_MS = 800;
 
 const RED = pal(Ramp.Red, 12);
 const YELLOW = pal(Ramp.Yellow, 14);
 const WHITE = pal(Ramp.Gray, 15);
 const GRAY = pal(Ramp.Gray, 9);
+const MONEY = pal(Ramp.Olive, 14);
 const CROSSHAIR = PALETTE32[YELLOW] as number;
 const HIT_MARKER = PALETTE32[WHITE] as number;
 const DAMAGE = PALETTE32[pal(Ramp.Red, 8)] as number;
@@ -30,24 +32,33 @@ export interface Hud {
   flashUntil: number;
   killedBy: string | null;
   respawnAtTick: number;
+  moneyGain: number;
+  moneyUntil: number;
 }
 
 export function createHud(): Hud {
-  return { feed: [], hitMarkerUntil: 0, damageUntil: 0, flashUntil: 0, killedBy: null, respawnAtTick: 0 };
+  return { feed: [], hitMarkerUntil: 0, damageUntil: 0, flashUntil: 0, killedBy: null, respawnAtTick: 0, moneyGain: 0, moneyUntil: 0 };
 }
 
 export function hudLocalShot(hud: Hud, nowMs: number): void {
   hud.flashUntil = nowMs + FLASH_MS;
 }
 
+function gainMoney(hud: Hud, amount: number, nowMs: number): void {
+  hud.moneyGain = nowMs < hud.moneyUntil ? hud.moneyGain + amount : amount;
+  hud.moneyUntil = nowMs + MONEY_MS;
+}
+
 /** Updates HUD state from one snapshot's events. */
 export function hudEvents(hud: Hud, events: readonly MatchEvent[], localId: number | null, names: ReadonlyMap<number, string>, tick: number, nowMs: number): void {
-  const name = (id: number) => names.get(id) ?? `#${id}`;
+  const name = (id: number) => (isMonsterId(id) ? "MONSTER" : (names.get(id) ?? `#${id}`));
   for (const e of events) {
     if (e.kind === EventKind.Hit) {
       if (e.a === localId) hud.hitMarkerUntil = nowMs + HIT_MARKER_MS;
       if (e.b === localId) hud.damageUntil = nowMs + DAMAGE_MS;
     } else if (e.kind === EventKind.Kill) {
+      if (e.a === localId && !isMonsterId(e.b)) gainMoney(hud, KILL_REWARD, nowMs);
+      if (isMonsterId(e.b)) continue;
       hud.feed.push({ text: `${name(e.a)} killed ${name(e.b)}`, untilMs: nowMs + FEED_MS });
       if (hud.feed.length > FEED_MAX) hud.feed.shift();
       if (e.b === localId) {
@@ -56,6 +67,8 @@ export function hudEvents(hud: Hud, events: readonly MatchEvent[], localId: numb
       }
     } else if (e.kind === EventKind.Respawn && e.a === localId) {
       hud.killedBy = null;
+    } else if (e.kind === EventKind.Pickup && e.a === localId) {
+      gainMoney(hud, e.value * 10, nowMs);
     }
   }
 }
@@ -86,13 +99,14 @@ function drawCrosshair(r: Renderer, hud: Hud, nowMs: number): void {
   }
 }
 
-function drawGun(r: Renderer, hud: Hud, nowMs: number): void {
+function drawGun(r: Renderer, hud: Hud, weapon: number, nowMs: number): void {
   const scale = 2;
   const firing = nowMs < hud.flashUntil;
-  const x = SCREEN_W / 2 - (GUN_SPRITE.width * scale) / 2;
-  const y = SCREEN_H - GUN_SPRITE.height * scale + (firing ? 2 : 0);
+  const sprite = GUN_SPRITES[weapon] ?? (GUN_SPRITES[0] as Bitmap);
+  const x = SCREEN_W / 2 - (sprite.width * scale) / 2;
+  const y = SCREEN_H - sprite.height * scale + (firing ? 2 : 0);
   if (firing) blit(r, FLASH_SPRITE, SCREEN_W / 2 - FLASH_SPRITE.width, y - FLASH_SPRITE.height * scale + 4, scale);
-  blit(r, GUN_SPRITE, x, y, scale);
+  blit(r, sprite, x, y, scale);
 }
 
 /** Halves the brightness of every pixel (death screen). */
@@ -112,7 +126,7 @@ export function drawHud(r: Renderer, hud: Hud, self: SnapshotPlayer | null, tick
     const seconds = Math.max(0, Math.ceil(((hud.respawnAtTick - tick) * TICK_MS) / 1000));
     drawCentered(r, `RESPAWN IN ${seconds}`, 100, WHITE);
   } else if (self) {
-    drawGun(r, hud, nowMs);
+    drawGun(r, hud, self.weapon, nowMs);
     drawCrosshair(r, hud, nowMs);
     if (nowMs < hud.damageUntil) {
       fillRect(r, 0, 0, SCREEN_W, 3, DAMAGE);
@@ -126,8 +140,13 @@ export function drawHud(r: Renderer, hud: Hud, self: SnapshotPlayer | null, tick
     const bottom = SCREEN_H - CHAR_H * 2 - 2;
     drawText(r, `${self.health}`, 6, bottom, self.health > 25 ? WHITE : RED, 2);
     drawText(r, "HP", 6 + textWidth(`${self.health}`, 2) + 2, bottom + 6, GRAY);
-    const ammo = self.reloading ? "RELOAD" : `${self.ammo}/${MAGAZINE_SIZE}`;
+    const gun = gunOf(self.weapon);
+    const ammo = self.reloading ? "RELOAD" : `${self.ammo}/${gun.magazine}`;
     drawText(r, ammo, SCREEN_W - textWidth(ammo, 2) - 4, bottom, self.ammo === 0 || self.reloading ? RED : WHITE, 2);
+    drawText(r, gun.name, SCREEN_W - textWidth(gun.name) - 4, bottom - CHAR_H - 1, GRAY);
+    const money = `$${self.money}`;
+    drawText(r, money, 6, bottom - CHAR_H * 2 - 2, MONEY, 2);
+    if (nowMs < hud.moneyUntil) drawText(r, `+$${hud.moneyGain}`, 8 + textWidth(money, 2), bottom - CHAR_H * 2 + 4, MONEY);
     const kills = `KILLS ${self.kills}`;
     drawText(r, kills, SCREEN_W - textWidth(kills) - 4, 4, YELLOW);
   }

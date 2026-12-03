@@ -35,7 +35,7 @@ for (let i = 0; i < MAX_PLAYERS; i++) {
     timers.push(
       setInterval(() => {
         seq++;
-        recent.unshift({ seq, moveForward: 1, moveRight: seq % 60 < 30 ? 1 : -1, yaw: (seq * 0.07 + i) % 3, fire: true, reload: false });
+        recent.unshift({ seq, moveForward: 1, moveRight: seq % 60 < 30 ? 1 : -1, yaw: (seq * 0.07 + i) % 3, fire: true, reload: false, buy: 0 });
         if (recent.length > 3) recent.length = 3;
         encodeInput(w, recent);
         ws.send(writtenBytes(w).slice());

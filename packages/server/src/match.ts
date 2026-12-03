@@ -181,7 +181,7 @@ export function createMatchServer(log: Logger, seed: number, helloTimeoutMs = HE
       for (const conn of connections) {
         if (conn.playerId === null) continue;
         const player = state.players.find((p) => p.id === conn.playerId);
-        encodeSnapshot(writer, state.tick, player?.lastInputSeq ?? 0, Math.round(conn.rttMs), state.players, state.events);
+        encodeSnapshot(writer, state.tick, player?.lastInputSeq ?? 0, Math.round(conn.rttMs), state.players, state.monsters, state.drops, state.events);
         send(conn, writer);
         if (sendPing) {
           encodePing(writer, startPing(conn, now));

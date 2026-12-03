@@ -179,5 +179,5 @@ that nearby monsters and drops appear as marks.
 - Only one gun is held at a time; buying replaces it. Ammo is unlimited, as before.
 - Monster count does not grow with player count in this version (fixed target of 6).
 - Shotgun spread uses a fixed pellet pattern rather than random spread, so shots are predictable.
-- Shop key B, minimap key M, guns bought with 1–4 while the shop is open.
+- Shop key B, minimap key M, guns bought with 1–3 (SMG, shotgun, heavy rifle) while the shop is open; the rifle is the free starter.
 - Existing 32×32 arena is reused; monster spawn points are added to it.

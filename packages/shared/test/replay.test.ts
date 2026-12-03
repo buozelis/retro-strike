@@ -6,7 +6,7 @@ import { encodeSnapshot } from "../src/protocol/codec";
 import { createWriter, writtenBytes } from "../src/protocol/writer";
 import { nextInt } from "../src/rng";
 import { addPlayer } from "../src/sim/players";
-import { createMatch, EventKind, type MatchState, type PlayerInput } from "../src/sim/state";
+import { createMatch, EventKind, isMonsterId, type MatchState, type PlayerInput } from "../src/sim/state";
 import { step } from "../src/sim/step";
 
 const TICKS = 30 * 60;
@@ -23,6 +23,10 @@ function scriptInputs(state: MatchState, rng: { rngState: number }): Map<number,
       const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
       if (q !== p && q.life === "alive" && d < best) [best, target] = [d, q];
     }
+    for (const m of state.monsters) {
+      const d = (m.x - p.x) ** 2 + (m.y - p.y) ** 2;
+      if (d < best) [best, target] = [d, m];
+    }
     const aim = target ? Math.atan2(target.y - p.y, target.x - p.x) : p.yaw;
     const yaw = aim + (nextInt(rng, 21) - 10) * 0.01;
     inputs.set(p.id, [
@@ -33,6 +37,7 @@ function scriptInputs(state: MatchState, rng: { rngState: number }): Map<number,
         yaw: yaw >= Math.PI ? yaw - 2 * Math.PI : yaw < -Math.PI ? yaw + 2 * Math.PI : yaw,
         fire: nextInt(rng, 4) !== 0,
         reload: nextInt(rng, 300) === 0,
+        buy: nextInt(rng, 100) === 0 ? 1 + nextInt(rng, 3) : 0,
       },
     ]);
   }
@@ -40,7 +45,16 @@ function scriptInputs(state: MatchState, rng: { rngState: number }): Map<number,
 }
 
 /** Runs a match. Without `log`, inputs are scripted and recorded; with it, they are replayed. */
-function run(log?: InputLog): { hashes: number[]; kills: number; log: InputLog } {
+interface RunResult {
+  hashes: number[];
+  kills: number;
+  monsterKills: number;
+  pickups: number;
+  buys: number;
+  log: InputLog;
+}
+
+function run(log?: InputLog): RunResult {
   const state = createMatch(ARENA, 99);
   for (let i = 0; i < MAX_PLAYERS; i++) addPlayer(state, `p${i + 1}`);
   const rng = { rngState: 1234 };
@@ -48,15 +62,23 @@ function run(log?: InputLog): { hashes: number[]; kills: number; log: InputLog }
   const w = createWriter(1024);
   const hashes: number[] = [];
   let kills = 0;
+  let monsterKills = 0;
+  let pickups = 0;
+  let buys = 0;
   for (let t = 0; t < TICKS; t++) {
     const inputs = log ? (log[t] as Map<number, PlayerInput[]>) : scriptInputs(state, rng);
     recorded.push(inputs);
     step(state, inputs);
-    kills += state.events.filter((e) => e.kind === EventKind.Kill).length;
-    encodeSnapshot(w, state.tick, 0, 0, state.players, state.events);
+    for (const e of state.events) {
+      if (e.kind === EventKind.Kill && isMonsterId(e.b)) monsterKills++;
+      else if (e.kind === EventKind.Kill) kills++;
+      else if (e.kind === EventKind.Pickup) pickups++;
+      else if (e.kind === EventKind.Buy) buys++;
+    }
+    encodeSnapshot(w, state.tick, 0, 0, state.players, state.monsters, state.drops, state.events);
     hashes.push(fnv1a(writtenBytes(w)));
   }
-  return { hashes, kills, log: recorded };
+  return { hashes, kills, monsterKills, pickups, buys, log: recorded };
 }
 
 describe("replay determinism", () => {
@@ -64,6 +86,9 @@ describe("replay determinism", () => {
     const recorded = run();
     const replayed = run(recorded.log);
     expect(recorded.kills).toBeGreaterThan(5);
+    expect(recorded.monsterKills).toBeGreaterThan(0);
+    expect(recorded.pickups).toBeGreaterThan(0);
+    expect(recorded.buys).toBeGreaterThan(0);
     expect(replayed.hashes).toEqual(recorded.hashes);
   });
 });

@@ -1,4 +1,4 @@
-import { INTERP_DELAY_MS, TICK_MS, yawDelta, type SnapshotPlayer } from "@rs/shared";
+import { INTERP_DELAY_MS, TICK_MS, yawDelta, type SnapshotDrop, type SnapshotMonster, type SnapshotPlayer } from "@rs/shared";
 
 const MAX_SNAPSHOTS = 16;
 /** Jumps longer than this (respawn) are not interpolated. */
@@ -7,6 +7,8 @@ const TELEPORT_DISTANCE = 2;
 interface BufferedSnapshot {
   serverTimeMs: number;
   players: SnapshotPlayer[];
+  monsters: SnapshotMonster[];
+  drops: SnapshotDrop[];
 }
 
 export interface SnapshotBuffer {
@@ -23,11 +25,24 @@ export interface RemoteView {
   alive: boolean;
 }
 
+export interface MonsterView {
+  id: number;
+  x: number;
+  y: number;
+}
+
 export function createSnapshotBuffer(): SnapshotBuffer {
   return { entries: [], clockOffsetMs: null };
 }
 
-export function pushSnapshot(buf: SnapshotBuffer, receivedAtMs: number, tick: number, players: SnapshotPlayer[]): void {
+export function pushSnapshot(
+  buf: SnapshotBuffer,
+  receivedAtMs: number,
+  tick: number,
+  players: SnapshotPlayer[],
+  monsters: SnapshotMonster[] = [],
+  drops: SnapshotDrop[] = [],
+): void {
   const serverTimeMs = tick * TICK_MS;
   const sample = receivedAtMs - serverTimeMs;
   // Track the lowest-latency arrivals: snap down immediately, drift up slowly.
@@ -36,7 +51,7 @@ export function pushSnapshot(buf: SnapshotBuffer, receivedAtMs: number, tick: nu
 
   const last = buf.entries[buf.entries.length - 1];
   if (last && serverTimeMs <= last.serverTimeMs) return;
-  buf.entries.push({ serverTimeMs, players });
+  buf.entries.push({ serverTimeMs, players, monsters, drops });
   if (buf.entries.length > MAX_SNAPSHOTS) buf.entries.shift();
 }
 
@@ -52,15 +67,12 @@ function writeView(out: RemoteView, p: SnapshotPlayer): void {
   out.alive = p.alive;
 }
 
-/**
- * Fills `out` (reused between frames) with remote players interpolated at server time `t`.
- * Holds the newest snapshot when starved; never extrapolates. Returns the number written.
- */
-export function sampleRemotes(buf: SnapshotBuffer, t: number, excludeId: number | null, out: RemoteView[]): number {
-  const entries = buf.entries;
-  if (entries.length === 0) return 0;
+const bracket = { a: null as BufferedSnapshot | null, b: null as BufferedSnapshot | null, alpha: 1 };
 
-  let a = entries[0] as BufferedSnapshot;
+/** The two snapshots around server time `t` and how far `t` is between them (0..1). */
+function findBracket(buf: SnapshotBuffer, t: number): typeof bracket {
+  const entries = buf.entries;
+  let a = entries[0] ?? null;
   let b = a;
   for (let i = 1; i < entries.length; i++) {
     const e = entries[i] as BufferedSnapshot;
@@ -68,8 +80,20 @@ export function sampleRemotes(buf: SnapshotBuffer, t: number, excludeId: number 
     b = e;
     if (e.serverTimeMs > t) break;
   }
-  const span = b.serverTimeMs - a.serverTimeMs;
-  const alpha = span > 0 ? Math.min(1, Math.max(0, (t - a.serverTimeMs) / span)) : 1;
+  const span = a && b ? b.serverTimeMs - a.serverTimeMs : 0;
+  bracket.a = a;
+  bracket.b = b;
+  bracket.alpha = a && span > 0 ? Math.min(1, Math.max(0, (t - a.serverTimeMs) / span)) : 1;
+  return bracket;
+}
+
+/**
+ * Fills `out` (reused between frames) with remote players interpolated at server time `t`.
+ * Holds the newest snapshot when starved; never extrapolates. Returns the number written.
+ */
+export function sampleRemotes(buf: SnapshotBuffer, t: number, excludeId: number | null, out: RemoteView[]): number {
+  const { a, b, alpha } = findBracket(buf, t);
+  if (!a || !b) return 0;
 
   let count = 0;
   for (const pb of b.players) {
@@ -92,4 +116,32 @@ export function sampleRemotes(buf: SnapshotBuffer, t: number, excludeId: number 
     view.alive = alpha < 1 ? pa.alive : pb.alive;
   }
   return count;
+}
+
+/** Like `sampleRemotes`, for monsters. A monster appears and disappears with the snapshot it is in. */
+export function sampleMonsters(buf: SnapshotBuffer, t: number, out: MonsterView[]): number {
+  const { a, b, alpha } = findBracket(buf, t);
+  if (!a || !b) return 0;
+  const shown = alpha < 1 ? a : b;
+  let count = 0;
+  for (const m of shown.monsters) {
+    let view = out[count];
+    if (!view) {
+      view = { id: 0, x: 0, y: 0 };
+      out[count] = view;
+    }
+    count++;
+    const next = shown === a ? b.monsters.find((n) => n.id === m.id) : undefined;
+    const k = next ? alpha : 0;
+    view.id = m.id;
+    view.x = m.x + ((next?.x ?? m.x) - m.x) * k;
+    view.y = m.y + ((next?.y ?? m.y) - m.y) * k;
+  }
+  return count;
+}
+
+/** Money drops as of server time `t`. */
+export function sampleDrops(buf: SnapshotBuffer, t: number): readonly SnapshotDrop[] {
+  const { a, b, alpha } = findBracket(buf, t);
+  return (alpha < 1 ? a : b)?.drops ?? [];
 }

@@ -15,7 +15,7 @@ afterEach(async () => {
 
 const isWelcome = (m: { type: number }): m is WelcomeMsg => m.type === MsgType.Welcome;
 const isSnapshot = (m: { type: number }): m is SnapshotMsg => m.type === MsgType.Snapshot;
-const forward = (seq: number, yaw: number): PlayerInput => ({ seq, moveForward: 1, moveRight: 0, yaw, fire: false, reload: false });
+const forward = (seq: number, yaw: number): PlayerInput => ({ seq, moveForward: 1, moveRight: 0, yaw, fire: false, reload: false, buy: 0 });
 
 describe("match over WebSockets", () => {
   it("two players join, see each other move, and leaving removes the player", async () => {

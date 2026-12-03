@@ -1,20 +1,33 @@
 import { ARENA } from "@rs/shared";
-import type { RemoteView } from "./net/interpolation";
 import { drawText } from "./render/font";
+import { drawMinimap } from "./render/minimap";
+import { MONSTER_SPRITE } from "./render/monster-sprite";
 import { pal, Ramp } from "./render/palette";
+import { MONEY_SPRITE } from "./render/pickup-sprite";
+import { PLAYER_DEF, tintForPlayer } from "./render/player-sprite";
 import { renderScene, type Camera, type Renderer } from "./render/raycaster";
-import { drawPlayers } from "./render/sprites";
+import { drawBillboards, NO_TINT, type Billboard } from "./render/sprites";
 
 const DURATION_MS = 60_000;
-const DUMMIES = 8;
+const PLAYERS = 7;
+const MONSTERS = 6;
+const DROPS = 16;
+const DUMMIES = PLAYERS + MONSTERS + DROPS;
 
 /**
- * `?bench=1`: renders a scripted camera path past 8 dummy players for 60 s and reports the
- * p95 time spent rendering one frame (scene + sprites + blit), excluding vsync waits.
+ * `?bench=1`: renders a scripted camera path for 60 s with 7 players, 6 monsters, and 16 money
+ * drops all in view plus the minimap, and reports the p95 time spent rendering one frame
+ * (scene + sprites + minimap + blit), excluding vsync waits.
  */
 export function runBench(ctx: CanvasRenderingContext2D, r: Renderer): void {
   const spawns = ARENA.spawns;
-  const dummies: RemoteView[] = Array.from({ length: DUMMIES }, (_, i) => ({ id: i + 1, x: 0, y: 0, yaw: 0, alive: true }));
+  const dummies: Billboard[] = Array.from({ length: DUMMIES }, (_, i) =>
+    i < PLAYERS
+      ? { x: 0, y: 0, def: PLAYER_DEF, tint: tintForPlayer(i + 1) }
+      : { x: 0, y: 0, def: i < PLAYERS + MONSTERS ? MONSTER_SPRITE : MONEY_SPRITE, tint: NO_TINT },
+  );
+  const monsterViews = dummies.slice(PLAYERS, PLAYERS + MONSTERS).map((d, i) => ({ id: 40000 + i, x: d.x, y: d.y }));
+  const drops = dummies.slice(PLAYERS + MONSTERS).map((d, i) => ({ id: i + 1, x: d.x, y: d.y }));
   const cam: Camera = { x: 0, y: 0, yaw: 0 };
   const samples: number[] = [];
   const start = performance.now();
@@ -30,15 +43,18 @@ export function runBench(ctx: CanvasRenderingContext2D, r: Renderer): void {
     cam.yaw = (t / 1000) % (Math.PI * 2);
     // Worst case: keep every dummy in the field of view, fanned out at different distances.
     dummies.forEach((d, i) => {
-      const angle = cam.yaw + (i - (DUMMIES - 1) / 2) * 0.12;
-      const dist = 1.2 + i * 0.5;
+      const angle = cam.yaw + (i - (DUMMIES - 1) / 2) * 0.04;
+      const dist = 1.2 + i * 0.2;
       d.x = cam.x + Math.cos(angle) * dist;
       d.y = cam.y + Math.sin(angle) * dist;
     });
 
     const t0 = performance.now();
     renderScene(r, ARENA, cam);
-    drawPlayers(r, cam, dummies, dummies.length);
+    monsterViews.forEach((m, i) => Object.assign(m, { x: dummies[PLAYERS + i]?.x, y: dummies[PLAYERS + i]?.y }));
+    drops.forEach((d, i) => Object.assign(d, { x: dummies[PLAYERS + MONSTERS + i]?.x, y: dummies[PLAYERS + MONSTERS + i]?.y }));
+    drawBillboards(r, cam, dummies, dummies.length);
+    drawMinimap(r, ARENA, cam.x, cam.y, cam.yaw, monsterViews, MONSTERS, drops);
     ctx.putImageData(r.image, 0, 0);
     samples.push(performance.now() - t0);
 

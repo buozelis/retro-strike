@@ -1,11 +1,14 @@
 import { MAX_INPUTS_PER_MESSAGE, NAME_MAX_LENGTH } from "../constants";
-import { EventKind, type MatchEvent, type PlayerInput, type PlayerState } from "../sim/state";
+import { GUNS } from "../sim/weapons";
+import { EventKind, type Drop, type MatchEvent, type MonsterState, type PlayerInput, type PlayerState } from "../sim/state";
 import {
   MsgType,
   RejectReason,
   type ClientMessage,
   type RosterEntry,
   type ServerMessage,
+  type SnapshotDrop,
+  type SnapshotMonster,
   type SnapshotPlayer,
 } from "./messages";
 import { createReader, expectEnd, ProtocolError, readF32, readStr, readU16, readU32, readU8, type Reader } from "./reader";
@@ -38,6 +41,7 @@ export function encodeInput(w: Writer, inputs: readonly PlayerInput[]): void {
     writeU32(w, input.seq);
     writeU8(w, buttons);
     writeF32(w, input.yaw);
+    writeU8(w, input.buy);
   }
 }
 
@@ -58,6 +62,8 @@ function readInputEntry(r: Reader): PlayerInput {
   const seq = readU32(r);
   const buttons = readU8(r);
   const yaw = readF32(r);
+  const buy = readU8(r);
+  if (buy >= GUNS.length) throw new ProtocolError("bad buy");
   if (buttons & 0xc0) throw new ProtocolError("reserved bits set");
   if (!Number.isFinite(yaw)) throw new ProtocolError("non-finite yaw");
   return {
@@ -67,6 +73,7 @@ function readInputEntry(r: Reader): PlayerInput {
     yaw,
     fire: (buttons & (1 << 4)) !== 0,
     reload: (buttons & (1 << 5)) !== 0,
+    buy,
   };
 }
 
@@ -134,6 +141,8 @@ export function encodeSnapshot(
   ackInputSeq: number,
   rttMs: number,
   players: readonly PlayerState[],
+  monsters: readonly MonsterState[],
+  drops: readonly Drop[],
   events: readonly MatchEvent[],
 ): void {
   resetWriter(w);
@@ -152,6 +161,22 @@ export function encodeSnapshot(
     writeU8(w, p.ammo);
     writeU16(w, Math.min(0xffff, p.kills));
     writeU16(w, Math.min(0xffff, p.deaths));
+    writeU16(w, p.money);
+    writeU8(w, p.weapon);
+  }
+  writeU8(w, monsters.length);
+  for (const m of monsters) {
+    writeU16(w, m.id);
+    writeU16(w, toFixed(m.x));
+    writeU16(w, toFixed(m.y));
+    writeU8(w, m.health);
+    writeU8(w, 0);
+  }
+  writeU8(w, drops.length);
+  for (const d of drops) {
+    writeU16(w, d.id);
+    writeU16(w, toFixed(d.x));
+    writeU16(w, toFixed(d.y));
   }
   writeU8(w, events.length);
   for (const e of events) {
@@ -160,6 +185,11 @@ export function encodeSnapshot(
     writeU16(w, e.b);
     writeU8(w, e.value);
   }
+}
+
+/** Tile coordinates as u16 with 1/256 tile precision. */
+function toFixed(v: number): number {
+  return Math.min(0xffff, Math.max(0, Math.round(v * 256)));
 }
 
 export function encodePing(w: Writer, pingId: number): void {
@@ -186,7 +216,22 @@ function readSnapshotPlayer(r: Reader): SnapshotPlayer {
   const ammo = readU8(r);
   const kills = readU16(r);
   const deaths = readU16(r);
-  return { id, x, y, yaw, health, alive: (flags & 1) !== 0, reloading: (flags & 2) !== 0, ammo, kills, deaths };
+  const money = readU16(r);
+  const weapon = readU8(r);
+  return { id, x, y, yaw, health, alive: (flags & 1) !== 0, reloading: (flags & 2) !== 0, ammo, kills, deaths, money, weapon };
+}
+
+function readMonster(r: Reader): SnapshotMonster {
+  const id = readU16(r);
+  const x = readU16(r) / 256;
+  const y = readU16(r) / 256;
+  const health = readU8(r);
+  readU8(r);
+  return { id, x, y, health };
+}
+
+function readDrop(r: Reader): SnapshotDrop {
+  return { id: readU16(r), x: readU16(r) / 256, y: readU16(r) / 256 };
 }
 
 function readEvent(r: Reader): MatchEvent {
@@ -223,10 +268,16 @@ export function decodeServerMessage(bytes: Uint8Array): ServerMessage {
       const players: SnapshotPlayer[] = [];
       const playerCount = readU8(r);
       for (let i = 0; i < playerCount; i++) players.push(readSnapshotPlayer(r));
+      const monsters: SnapshotMonster[] = [];
+      const monsterCount = readU8(r);
+      for (let i = 0; i < monsterCount; i++) monsters.push(readMonster(r));
+      const drops: SnapshotDrop[] = [];
+      const dropCount = readU8(r);
+      for (let i = 0; i < dropCount; i++) drops.push(readDrop(r));
       const events: MatchEvent[] = [];
       const eventCount = readU8(r);
       for (let i = 0; i < eventCount; i++) events.push(readEvent(r));
-      msg = { type, tick, ackInputSeq, rttMs, players, events };
+      msg = { type, tick, ackInputSeq, rttMs, players, monsters, drops, events };
       break;
     }
     case MsgType.Ping:

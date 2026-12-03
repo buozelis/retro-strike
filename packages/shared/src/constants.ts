@@ -19,6 +19,29 @@ export const WEAPON_RANGE = 64;
 export const MAX_REWIND_TICKS = 6;
 export const INTERP_DELAY_MS = 100;
 
+export const MONSTER_TARGET_COUNT = 6;
+export const MAX_MONSTERS = 16;
+/** Monster ids live above every player id, so one id space covers both in events. */
+export const MONSTER_ID_BASE = 40000;
+export const MONSTER_HEALTH = 60;
+export const MONSTER_SPEED = 2;
+export const MONSTER_RADIUS = 0.3;
+export const MONSTER_SIGHT = 20;
+export const MONSTER_REACH = 0.8;
+export const MONSTER_BITE_DAMAGE = 5;
+export const MONSTER_BITE_TICKS = 15;
+export const MONSTER_THINK_TICKS = 10;
+export const MONSTER_WANDER_TICKS = 60;
+export const MONSTER_SPAWN_TICKS = 90;
+export const MONSTER_SPAWN_MIN_DISTANCE = 6;
+
+export const MAX_DROPS = 16;
+export const MONEY_DROP_VALUE = 100;
+export const DROP_LIFETIME_TICKS = 900;
+export const PICKUP_RADIUS = 0.5;
+export const KILL_REWARD = 150;
+export const MAX_MONEY = 9999;
+
 export const MAX_INPUTS_PER_MESSAGE = 3;
 export const INPUT_QUEUE_MAX = 6;
 export const MAX_CLIENT_FRAME_BYTES = 1024;

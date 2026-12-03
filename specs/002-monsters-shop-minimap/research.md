@@ -29,7 +29,7 @@
 ## R4. Drops and pickups
 
 - **Decision**: drops are `{id, x, y, expiresAtTick}` worth $100 (`MONEY_DROP_VALUE`), radius
-  0.5, expire after 900 ticks (30 s). At most 24: when full, the oldest drop is removed first.
+  0.5, expire after 900 ticks (30 s). At most 16: when full, the oldest drop is removed first.
   Pickup is checked after each player's movement, in player-id order, so ties go to the lowest id.
 - **Rationale**: FR-005/006; oldest-first eviction keeps fresh loot visible.
 
@@ -57,7 +57,7 @@
   record 24 bytes (adds `money u16`, `weapon u8`). Snapshot appends monsters (8 bytes: `id u16`,
   `x u16`, `y u16` in 1/256 tile, `health u8`, `flags u8`) and drops (6 bytes: `id u16`, `x u16`,
   `y u16`). New event kinds 5 pickup (a player, b drop, value $/10), 6 buy (a player, b gun).
-  Worst case 12 + 8·24 + 1 + 16·8 + 1 + 24·6 ≈ 478 B per snapshot ≈ 14.4 KB/s.
+  Worst case 12 + 8·24 + 1 + 16·8 + 1 + 16·6 + 1 + 16·6 = 527 B per snapshot ≈ 15.8 KB/s at 30 Hz (drop cap lowered 24 → 16 to fit).
 - **Rationale**: stays under the 16 KB/s budget; old clients get Reject(2) "please reload".
 
 ## R7. Client rendering
@@ -74,3 +74,8 @@
 - **Decision**: monsters are hit-tested at their current server position (no rewind).
 - **Rationale**: they move at 2 tiles/s; 200 ms of lag is ≤ 0.4 tiles, close to their radius.
   Keeps history for players only. Revisit if playtesters report missed shots.
+
+## Measured (2026-12-03)
+
+Server tick p95 0.36 ms with 8 clients and monsters (budget 8.3 ms). Client frame p95 0.60 ms
+with 29 billboards and the minimap (+0.2 ms vs 001, target ≤ +1 ms). Worst-case snapshot 527 B.

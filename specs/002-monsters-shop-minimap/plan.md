@@ -28,13 +28,13 @@ with monsters and purchases, existing server integration tests
 
 **Project Type**: web application (shared sim + Node server + browser client)
 
-**Performance Goals**: extra client cost ≤ 1 ms p95 per frame (up to 6 monster sprites, 24 drop
+**Performance Goals**: extra client cost ≤ 1 ms p95 per frame (up to 6 monster sprites, 16 drop
 sprites, minimap 56×56 px); extra server cost ≤ 0.5 ms p95 per tick
 
-**Constraints**: snapshot worst case (8 players, 16 monsters, 24 drops) ≈ 480 B × 30 Hz ≈
-14.4 KB/s, within the 16 KB/s budget; no per-frame allocations in render hot paths
+**Constraints**: snapshot worst case (8 players, 16 monsters, 16 drops) ≈ 480 B × 30 Hz ≈
+15.8 KB/s, within the 16 KB/s budget; no per-frame allocations in render hot paths
 
-**Scale/Scope**: 6 monsters target (16 hard cap), 24 drops cap, 4 guns, 1 map
+**Scale/Scope**: 6 monsters target (16 hard cap), 16 drops cap, 4 guns, 1 map
 
 ## Constitution Check
 
@@ -44,7 +44,7 @@ sprites, minimap 56×56 px); extra server cost ≤ 0.5 ms p95 per tick
 |---|-------|--------------|-------------|----------|
 | 1 | All gameplay logic in `packages/shared`, no ambient state | ✅ | ✅ | Monster AI, spawning, drops, wallet, shop, weapons all in `step`; randomness from `state.rngState` (R2, R3) |
 | 2 | Clients send only inputs; server decides | ✅ | ✅ | Buying is a `buy` field in the input entry; server checks alive + money (R5) |
-| 3 | Netcode Baseline respected | ✅ | ✅ | ≤ 16 monsters, ≤ 24 drops (constitution cap 32); ≈ 14.4 KB/s worst case (R6) |
+| 3 | Netcode Baseline respected | ✅ | ✅ | ≤ 16 monsters, ≤ 16 drops (constitution cap 32); ≈ 15.8 KB/s worst case (R6) |
 | 4 | Frame/tick cost stated; no hot-path allocations | ✅ | ✅ | ≤ 1 ms client, ≤ 0.5 ms server; reused view arrays for monsters/drops (R7) |
 | 5 | Tests for shared sim/protocol incl. replay | ✅ | ✅ | monsters, economy, shop, weapons tests; protocol v2; replay extended |
 | 6 | Scope: FFA + optional monsters/economy, Doom 95 look | ✅ | ✅ | Allowed by constitution v1.1.0; no rounds/teams/buy zones |
@@ -85,7 +85,7 @@ packages/client/src/
 ├── render/weapon-sprite.ts # one sprite per gun
 ├── render/minimap.ts       # NEW
 ├── render/hud.ts           # wallet, gun name, monster kill feed text
-├── ui/shop.ts              # NEW buy overlay (B, 1–4)
+├── ui/shop.ts              # NEW buy overlay (B, 1–3)
 └── main.ts, input/controls.ts
 ```
 

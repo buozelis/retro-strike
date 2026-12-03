@@ -26,7 +26,7 @@ const input = (seq: number, overrides: Partial<PlayerInput> = {}): PlayerInput =
   moveRight: -1,
   yaw: 1.5,
   fire: true,
-  reload: false,
+  reload: false, buy: 0,
   ...overrides,
 });
 
@@ -45,6 +45,8 @@ const player: PlayerState = {
   kills: 7,
   deaths: 65535,
   lastInputSeq: 0,
+  money: 9999,
+  weapon: 3,
 };
 
 describe("client messages round trip", () => {
@@ -56,11 +58,11 @@ describe("client messages round trip", () => {
   it("Input with 3 entries, newest first, all axis values", () => {
     const inputs = [
       input(0xffffffff),
-      input(2, { moveForward: -1, moveRight: 0, fire: false, reload: true }),
-      input(1, { moveForward: 0, moveRight: 1 }),
+      input(2, { moveForward: -1, moveRight: 0, fire: false, reload: true, buy: 0 }),
+      input(1, { moveForward: 0, moveRight: 1, buy: 3 }),
     ];
     encodeInput(w, inputs);
-    expect(writtenBytes(w).length).toBe(2 + 3 * 9);
+    expect(writtenBytes(w).length).toBe(2 + 3 * 10);
     expect(decodeClientMessage(bytes())).toEqual({ type: MsgType.Input, inputs });
   });
 
@@ -95,18 +97,41 @@ describe("server messages round trip", () => {
 
   it("Snapshot with players and events", () => {
     const events = [{ kind: 3 as const, a: 1, b: 2, value: 0 }, { kind: 2 as const, a: 1, b: 2, value: 25 }];
-    encodeSnapshot(w, 99, 1234, 80.4, [player], events);
-    expect(writtenBytes(w).length).toBe(12 + 21 + 1 + 2 * 6);
+    encodeSnapshot(w, 99, 1234, 80.4, [player], [], [], events);
+    expect(writtenBytes(w).length).toBe(12 + 24 + 1 + 1 + 1 + 2 * 6);
     expect(decodeServerMessage(bytes())).toEqual({
       type: MsgType.Snapshot,
       tick: 99,
       ackInputSeq: 1234,
       rttMs: 80,
       players: [
-        { id: 65535, x: 12.5, y: 3.25, yaw: -3, health: 75, alive: true, reloading: true, ammo: 30, kills: 7, deaths: 65535 },
+        { id: 65535, x: 12.5, y: 3.25, yaw: -3, health: 75, alive: true, reloading: true, ammo: 30, kills: 7, deaths: 65535, money: 9999, weapon: 3 },
       ],
+      monsters: [],
+      drops: [],
       events,
     });
+  });
+
+  it("Snapshot with monsters and drops at 1/256 tile precision", () => {
+    const monster = { id: 65535, x: 30.5, y: 1.25, heading: 0, health: 60, targetId: 0, nextThinkTick: 0, nextBiteTick: 0 };
+    const drop = { id: 7, x: 2.75, y: 29.5, expiresAtTick: 0 };
+    encodeSnapshot(w, 1, 0, 0, [], [monster], [drop], []);
+    const msg = decodeServerMessage(bytes());
+    expect(msg.type === MsgType.Snapshot && [msg.monsters, msg.drops]).toEqual([
+      [{ id: 65535, x: 30.5, y: 1.25, health: 60 }],
+      [{ id: 7, x: 2.75, y: 29.5 }],
+    ]);
+  });
+
+  it("worst-case snapshot fits the 16 KB/s budget at 30 Hz", () => {
+    const monsters = Array.from({ length: 16 }, (_, i) => ({
+      id: 40000 + i, x: 10, y: 10, heading: 0, health: 60, targetId: 0, nextThinkTick: 0, nextBiteTick: 0,
+    }));
+    const drops = Array.from({ length: 16 }, (_, i) => ({ id: i, x: 5, y: 5, expiresAtTick: 0 }));
+    const events = Array.from({ length: 16 }, () => ({ kind: 2 as const, a: 1, b: 2, value: 25 }));
+    encodeSnapshot(w, 1, 0, 0, Array(8).fill(player), monsters, drops, events);
+    expect(writtenBytes(w).length).toBeLessThanOrEqual(533);
   });
 });
 
@@ -145,6 +170,11 @@ describe("malformed client messages are rejected", () => {
     reject(c);
     reject([MsgType.Input, 0]);
     reject([MsgType.Input, 4]);
+  });
+
+  it("buy values above the last gun id", () => {
+    encodeInput(w, [input(1, { buy: 4 })]);
+    reject(bytes());
   });
 
   it("NaN and Infinity yaw", () => {

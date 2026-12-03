@@ -1,10 +1,11 @@
-import { FIRE_INTERVAL_TICKS, MAGAZINE_SIZE, RELOAD_TICKS } from "../constants";
+import { RELOAD_TICKS } from "../constants";
 import type { PlayerInput, PlayerState } from "./state";
+import { gunOf } from "./weapons";
 
 /** Completes a running reload once its time is up. Call every tick for living players. */
 export function finishReload(player: PlayerState, tick: number): void {
   if (player.reloadDoneTick !== null && tick >= player.reloadDoneTick) {
-    player.ammo = MAGAZINE_SIZE;
+    player.ammo = gunOf(player.weapon).magazine;
     player.reloadDoneTick = null;
   }
 }
@@ -17,10 +18,11 @@ function startReload(player: PlayerState, tick: number): void {
   player.reloadDoneTick = tick + RELOAD_TICKS;
 }
 
-/** Applies the weapon buttons of one input. Returns true when a shot is fired. */
+/** Applies the weapon buttons of one input with the player's current gun. Returns true when a shot is fired. */
 export function weaponInput(player: PlayerState, input: PlayerInput, tick: number): boolean {
   if (player.reloadDoneTick !== null) return false;
-  if (input.reload && player.ammo < MAGAZINE_SIZE) {
+  const gun = gunOf(player.weapon);
+  if (input.reload && player.ammo < gun.magazine) {
     startReload(player, tick);
     return false;
   }
@@ -30,6 +32,6 @@ export function weaponInput(player: PlayerState, input: PlayerInput, tick: numbe
     return false;
   }
   player.ammo--;
-  player.nextFireTick = tick + FIRE_INTERVAL_TICKS;
+  player.nextFireTick = tick + gun.fireIntervalTicks;
   return true;
 }

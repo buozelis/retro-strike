@@ -17,7 +17,7 @@ Extends [001 data model](../001-deathmatch-mvp/data-model.md). Plain data in `pa
 | `MONSTER_BITE_DAMAGE` / `MONSTER_BITE_TICKS` | 5 / 15 |
 | `MONSTER_SPAWN_TICKS` | 90 |
 | `MONSTER_SPAWN_MIN_DISTANCE` | 6 tiles |
-| `MAX_DROPS` | 24 |
+| `MAX_DROPS` | 16 |
 | `MONEY_DROP_VALUE` | 100 |
 | `DROP_LIFETIME_TICKS` | 900 |
 | `PICKUP_RADIUS` | 0.5 |
