@@ -1,21 +1,12 @@
 <!--
 Sync Impact Report
-- Version change: draft → 1.0.0 (initial ratification; earlier 1.0.0/2.0.0 drafts were never
-  committed, so numbering is reset)
-- Principles:
-  I. Deterministic Simulation (same-engine determinism; Math.* ban dropped)
-  II. Server-Authoritative Multiplayer (netcode baseline, measurable lossy-network target)
-  III. 60 FPS Performance Budget (reference machine + p95 measurement method)
-  IV. Simple, Readable Code
-  V. Tested Game Logic (tests always generated for shared code; test-first is SHOULD)
-  VI. Retro Look, Deathmatch Play
-- Added sections: Netcode Baseline, Client Platform, Deployment (Playground), Security & Abuse,
-  Observability, Constitution Check checklist
-- Removed sections: none
-- Templates: tasks-template.md line 12 says tests are OPTIONAL; Principle V overrides this for
-  packages/shared. Template itself left unchanged (constitution command scope).
-- Deferred TODOs: verify WebSocket upgrade + idle timeout through Playground ingress in the
-  first feature's smoke deploy
+- Version change: 1.0.0 → 1.1.0 (MINOR: VI materially expanded)
+- Modified principles: VI. Retro Look, Deathmatch Play now allows server-controlled monsters
+  and a per-player money + buy-menu economy; rounds/objectives/teams remain out of scope
+- Netcode Baseline: added caps of 16 monsters and 32 pickups
+- Constitution Check item 6 updated
+- Added/removed sections: none
+- Deferred TODOs: none
 -->
 
 # Retro Strike Constitution
@@ -130,8 +121,15 @@ Rationale: deterministic code is cheap to test; tests are the guardrail that kee
 - A killed player MUST respawn automatically after a short delay at a spawn point chosen by the
   simulation (seeded, deterministic). Score is kills and deaths per player.
 - Players MUST be able to join and leave a running match at any time without restarting it.
-- Rounds, economy/buying, bomb or other objectives, teams, and multiple rooms are OUT OF SCOPE
-  unless this constitution is amended.
+- Server-controlled monsters MAY share the map with players. Monsters are simulation entities:
+  their spawning, movement, targeting, and attacks MUST run inside `step` using the seeded
+  PRNG, like everything else (Principle I).
+- A simple per-player economy MAY exist: money is earned in the simulation (e.g. picking up what
+  a killed monster drops) and spent in a buy menu on weapons. Money and owned weapons are part
+  of the player's simulation state, reset on rejoin like score. Purchases are inputs that the
+  server validates (Principle II).
+- Rounds, bomb or other objectives, teams, and multiple rooms are OUT OF SCOPE unless this
+  constitution is amended.
 - HUD, fonts, menus, and audio SHOULD match the same era; no modern post-processing effects.
 
 Rationale: a consistent aesthetic and the simplest possible game mode keep scope small and let
@@ -157,7 +155,8 @@ Project-wide defaults. Feature specs MAY tighten these but MUST NOT loosen them 
 amendment.
 
 - Match model: one global match per server process, maximum 8 players. Extra joiners receive a
-  "server full" message.
+  "server full" message. At most 16 monsters and 32 ground pickups exist at once; they count
+  toward the snapshot bandwidth budget below.
 - Simulation tick: 30 Hz. Server snapshots: 20 Hz. Remote-entity interpolation delay: 100 ms.
 - Lag-compensation rewind cap: 200 ms.
 - Snapshots are full-state (no delta compression or interest management at 8 players), binary
@@ -239,8 +238,9 @@ Constitution Check checklist (copy into every plan, answer yes/no):
 3. Netcode Baseline values respected (8 players, 30 Hz tick, 20 Hz snapshots, bandwidth)?
 4. Expected frame-time and tick-time cost stated, with no per-frame allocations in hot paths?
 5. Tests planned for all shared simulation/protocol changes, including the replay test?
-6. Scope stays within free-for-all deathmatch and the Doom 95 look?
+6. Scope stays within free-for-all deathmatch (plus optional monsters and buy-menu economy)
+   and the Doom 95 look?
 7. Deployment rules kept (single port, `/healthz`, pings, one replica, `SIGTERM`)?
 8. Security limits and structured logging covered for any new message types?
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
+**Version**: 1.1.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
