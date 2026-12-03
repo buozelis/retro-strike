@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { unarmored } from "./util";
 import { DROP_LIFETIME_TICKS, KILL_REWARD, MAX_DROPS, MAX_MONEY, MONEY_DROP_VALUE, MONSTER_HEALTH } from "../src/constants";
 import { parseMap } from "../src/map/map";
-import { resolveShot } from "../src/sim/combat";
+import { damagePlayer, resolveShot } from "../src/sim/combat";
 import { dropMoney, updateDrops } from "../src/sim/economy";
 import { addPlayer } from "../src/sim/players";
 import { createMatch, EventKind, type MatchState, type PlayerState } from "../src/sim/state";
@@ -16,7 +17,7 @@ const ROOM = parseMap("room", [
 function setup(count: number): { state: MatchState; players: PlayerState[] } {
   const state = createMatch(ROOM, 5);
   const players: PlayerState[] = [];
-  for (let i = 0; i < count; i++) players.push(addPlayer(state, `p${i + 1}`)!);
+  for (let i = 0; i < count; i++) players.push(unarmored(addPlayer(state, `p${i + 1}`)));
   players.forEach((p, i) => Object.assign(p, { x: 1.5, y: 1.5 + i, yaw: 0 }));
   return { state, players };
 }
@@ -76,22 +77,31 @@ describe("money", () => {
     expect(state.drops).toHaveLength(0);
   });
 
-  it("killing a player pays $150, money is capped at $9999 and kept through death", () => {
+  it("killing a player takes their whole wallet plus $150, capped at $9999", () => {
     const { state, players } = setup(2);
     const [a, b] = players as [PlayerState, PlayerState];
     b.y = a.y;
     b.x = 6.5;
     b.health = 25;
     b.money = 500;
-    a.money = MAX_MONEY - 100;
+    a.money = 100;
     resolveShot(state, a);
     expect(b.life).toBe("dead");
-    expect(b.money).toBe(500);
-    expect(a.money).toBe(MAX_MONEY);
-    a.money = 0;
-    b.life = "alive";
-    b.health = 25;
+    expect([a.money, b.money]).toEqual([100 + 500 + KILL_REWARD, 0]);
+
+    Object.assign(b, { life: "alive", health: 25, money: 9000 });
+    a.money = 900;
     resolveShot(state, a);
-    expect(a.money).toBe(KILL_REWARD);
+    expect([a.money, b.money]).toEqual([MAX_MONEY, 0]);
   });
+
+  it("a monster kill takes no money", () => {
+    const { state, players } = setup(1);
+    const p = players[0]!;
+    Object.assign(p, { health: 5, money: 700 });
+    damagePlayer(state, p, 40000, 5);
+    expect(p.life).toBe("dead");
+    expect(p.money).toBe(700);
+  });
+
 });

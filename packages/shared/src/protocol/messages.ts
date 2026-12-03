@@ -68,6 +68,7 @@ export interface SnapshotPlayer {
   deaths: number;
   money: number;
   weapon: number;
+  armor: number;
 }
 export interface SnapshotMonster {
   id: number;
@@ -88,6 +89,8 @@ export interface SnapshotMsg {
   players: SnapshotPlayer[];
   monsters: SnapshotMonster[];
   drops: SnapshotDrop[];
+  /** Bit i set = map armor pickup i is available. */
+  armorMask: number;
   events: MatchEvent[];
 }
 export interface PingMsg {

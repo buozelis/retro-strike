@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { unarmored } from "./util";
 import { DAMAGE_PER_HIT, MAX_HEALTH, RESPAWN_TICKS } from "../src/constants";
 import { parseMap } from "../src/map/map";
 import { resolveShot } from "../src/sim/combat";
@@ -18,7 +19,7 @@ const ROOM = parseMap("room", [
 function setup(count: number): { state: MatchState; players: PlayerState[] } {
   const state = createMatch(ROOM, 7);
   const players: PlayerState[] = [];
-  for (let i = 0; i < count; i++) players.push(addPlayer(state, `p${i + 1}`)!);
+  for (let i = 0; i < count; i++) players.push(unarmored(addPlayer(state, `p${i + 1}`)));
   return { state, players };
 }
 

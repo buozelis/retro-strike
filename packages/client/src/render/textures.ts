@@ -16,46 +16,47 @@ function make(fn: (x: number, y: number) => number): Texture {
   return tex;
 }
 
-const stone = make((x, y) => {
+const sandstone = make((x, y) => {
   const row = Math.floor(y / 16);
-  const bx = x + (row % 2) * 8;
-  const block = Math.floor(bx / 16) + row * 7;
-  if (y % 16 === 0 || bx % 16 === 0) return pal(Ramp.Stone, 3);
-  const shade = 8 + Math.floor(noise(block, row, 1) * 3) + Math.floor(noise(x, y, 2) * 3) - (y % 16 === 15 ? 2 : 0);
-  return pal(Ramp.Stone, shade);
+  const bx = x + (row % 2) * 16;
+  const block = Math.floor(bx / 32) + row * 5;
+  if (y % 16 === 0 || bx % 32 === 0) return pal(Ramp.Brown, 7);
+  const weathered = noise(x >> 2, y >> 2, 11) < 0.08 ? -3 : 0;
+  return pal(Ramp.Skin, 9 + Math.floor(noise(block, row, 10) * 3) + Math.floor(noise(x, y, 12) * 2) + weathered);
 });
 
-const brick = make((x, y) => {
-  const row = Math.floor(y / 8);
-  const bx = x + (row % 2) * 8;
-  if (y % 8 === 0 || bx % 16 === 0) return pal(Ramp.Gray, 5);
-  const brickId = Math.floor(bx / 16) * 31 + row;
-  return pal(Ramp.Brick, 8 + Math.floor(noise(brickId, 0, 3) * 4) + Math.floor(noise(x, y, 4) * 2) - (y % 8 === 7 ? 2 : 0));
-});
-
-const metal = make((x, y) => {
+const crate = make((x, y) => {
   const px = x % 32;
   const py = y % 32;
-  const rivet = (px === 4 || px === 27) && (py === 4 || py === 27);
-  if (rivet) return pal(Ramp.Metal, 15);
-  if (px === 0 || py === 0) return pal(Ramp.Metal, 13);
-  if (px === 31 || py === 31) return pal(Ramp.Metal, 4);
-  return pal(Ramp.Metal, 8 + Math.floor(noise(x >> 2, y, 5) * 2));
+  if (px < 2 || py < 2 || px > 29 || py > 29) return pal(Ramp.Brown, 3);
+  if (Math.abs(px - py) < 2 || Math.abs(px + py - 31) < 2) return pal(Ramp.Brown, 5);
+  const plank = Math.floor(py / 8);
+  if (py % 8 === 0) return pal(Ramp.Brown, 4);
+  return pal(Ramp.Brown, 8 + Math.floor(noise(plank, x >> 3, 13) * 2) + Math.floor(noise(x, y, 14) * 2));
 });
 
+const plaster = make((x, y) => {
+  const crack = noise(x >> 1, y >> 4, 15) < 0.04;
+  if (crack) return pal(Ramp.Floor, 6);
+  if (y > 52) return pal(Ramp.Floor, 8 + Math.floor(noise(x, y, 16) * 2));
+  return pal(Ramp.Yellow, 9 + Math.floor(noise(x >> 2, y >> 2, 17) * 2) - (noise(x, y, 18) < 0.2 ? 1 : 0));
+});
+
+/** Desert sand. */
 export const FLOOR_TEXTURE = make((x, y) => {
-  if (x % 32 === 0 || y % 32 === 0) return pal(Ramp.Floor, 4);
-  return pal(Ramp.Floor, 7 + Math.floor(noise(x, y, 6) * 3) + Math.floor(noise(x >> 3, y >> 3, 7) * 2));
+  const ripple = Math.floor((y + Math.sin(x / 6) * 3) / 8) % 2 === 0 ? 1 : 0;
+  return pal(Ramp.Skin, 9 + ripple + Math.floor(noise(x, y, 6) * 2) - (noise(x, y, 7) < 0.06 ? 2 : 0));
 });
 
+/** Pale sky with faint cloud streaks. */
 export const CEILING_TEXTURE = make((x, y) => {
-  if (x % 16 === 0 || y % 16 === 0) return pal(Ramp.Gray, 3);
-  return pal(Ramp.Gray, 5 + Math.floor(noise(x, y, 8) * 2));
+  const cloud = noise(x >> 3, y >> 2, 8) < 0.25 ? 1 : 0;
+  return pal(Ramp.Blue, 12 + cloud + Math.floor(noise(x, y, 9) * 1.5));
 });
 
-/** Wall texture by map tile id (1-based); unknown ids fall back to stone. */
-const WALL_TEXTURES: Texture[] = [stone, stone, brick, metal];
+/** Wall texture by map tile id: 1 sandstone, 2 wooden crate, 3 plaster. Unknown ids fall back to sandstone. */
+const WALL_TEXTURES: Texture[] = [sandstone, sandstone, crate, plaster];
 
 export function wallTexture(tile: number): Texture {
-  return WALL_TEXTURES[tile] ?? stone;
+  return WALL_TEXTURES[tile] ?? sandstone;
 }

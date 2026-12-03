@@ -15,7 +15,9 @@ import {
   isMonsterId,
   MsgType,
   normalizeYaw,
+  POTION_PRICE,
   PROTOCOL_VERSION,
+  ShopItem,
   TICK_MS,
   writtenBytes,
   type PlayerInput,
@@ -44,8 +46,9 @@ function nearestEnemy(players: SnapshotPlayer[], monsters: SnapshotMonster[], se
   return best;
 }
 
-/** The most expensive gun the bot can afford and does not hold yet, or 0. */
+/** A potion when hurt, else the most expensive gun the bot can afford and does not hold yet, or 0. */
 function gunToBuy(self: SnapshotPlayer): number {
+  if (self.health < 50 && self.money >= POTION_PRICE) return ShopItem.Potion;
   for (let id = GUNS.length - 1; id > self.weapon; id--) if (self.money >= (GUNS[id]?.price ?? Infinity)) return id;
   return 0;
 }
@@ -93,7 +96,8 @@ function startBot(index: number): void {
         if (e.a !== playerId) continue;
         if (e.kind === EventKind.Kill) console.log(`${name}: killed ${isMonsterId(e.b) ? "monster" : "player"} ${e.b}`);
         else if (e.kind === EventKind.Pickup) console.log(`${name}: picked up $${e.value * 10}`);
-        else if (e.kind === EventKind.Buy) console.log(`${name}: bought ${GUNS[e.b]?.name}`);
+        else if (e.kind === EventKind.Buy) console.log(`${name}: bought ${GUNS[e.b]?.name ?? "HEALTH POTION"}`);
+        else if (e.kind === EventKind.Armor) console.log(`${name}: picked up armor`);
       }
     } else if (msg.type === MsgType.Reject) {
       console.log(`${name}: rejected, reason ${msg.reason}`);

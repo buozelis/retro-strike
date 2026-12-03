@@ -2,6 +2,7 @@ import { resolveShot, type TargetPositions } from "./combat";
 import { applyBuy, updateDrops } from "./economy";
 import { updateMonsters } from "./monsters";
 import { applyMovement } from "./movement";
+import { regenerateHealth, updateArmorPickups } from "./vitals";
 import { respawnPlayer } from "./spawn";
 import type { MatchState, PlayerInput } from "./state";
 import { finishReload, weaponInput } from "./weapon";
@@ -15,7 +16,8 @@ export type RewindLookup = (shooterId: number) => TargetPositions | undefined;
 /**
  * Advances the match by one tick. Mutates and returns `state`. Players act in id order (the
  * order of `state.players`), never in map insertion order, so a player killed by a lower id
- * earlier in the tick cannot fire. Then monsters act in spawn order, then drops are collected.
+ * earlier in the tick cannot fire. Then monsters act in spawn order, then money and armor are
+ * collected, then health regenerates.
  */
 export function step(state: MatchState, inputs: InputsByPlayer, rewind?: RewindLookup): MatchState {
   state.events.length = 0;
@@ -41,6 +43,8 @@ export function step(state: MatchState, inputs: InputsByPlayer, rewind?: RewindL
 
   updateMonsters(state);
   updateDrops(state);
+  updateArmorPickups(state);
+  regenerateHealth(state);
 
   state.tick++;
   return state;

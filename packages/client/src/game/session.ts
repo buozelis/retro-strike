@@ -32,6 +32,8 @@ export interface Session {
   tick: number;
   players: SnapshotPlayer[];
   self: SnapshotPlayer | null;
+  /** Latest snapshot's available armor pickups, bit i = map armor pickup i. */
+  armorMask: number;
   rttMs: number;
   rejected: boolean;
   seq: number;
@@ -50,6 +52,7 @@ export function startSession(name: string, events: SessionEvents): Session {
     tick: 0,
     players: [],
     self: null,
+    armorMask: 0,
     rttMs: 0,
     rejected: false,
     seq: 0,
@@ -98,6 +101,7 @@ function handleSnapshot(session: Session, msg: SnapshotMsg): void {
   session.rttMs = msg.rttMs;
   session.tick = msg.tick;
   session.players = msg.players;
+  session.armorMask = msg.armorMask;
   pushSnapshot(session.snapshots, performance.now(), msg.tick, msg.players, msg.monsters, msg.drops);
   const self = msg.players.find((p) => p.id === session.localId) ?? null;
   session.self = self;

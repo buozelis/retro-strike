@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { unarmored } from "./util";
 import { MAGAZINE_SIZE, MAX_HEALTH, RELOAD_TICKS, RESPAWN_TICKS } from "../src/constants";
 import { ARENA } from "../src/map/arena";
 import { addPlayer } from "../src/sim/players";
@@ -25,7 +26,7 @@ describe("step", () => {
 
   it("applies inputs and records the last input seq", () => {
     const state = createMatch(ARENA, 1);
-    const p = addPlayer(state, "a")!;
+    const p = unarmored(addPlayer(state, "a"));
     const before = { x: p.x, y: p.y };
     step(state, new Map([[p.id, [move(5, p.yaw)]]]));
     expect(p.lastInputSeq).toBe(5);
@@ -34,7 +35,7 @@ describe("step", () => {
 
   it("never lowers lastInputSeq", () => {
     const state = createMatch(ARENA, 1);
-    const p = addPlayer(state, "a")!;
+    const p = unarmored(addPlayer(state, "a"));
     step(state, new Map([[p.id, [move(9)]]]));
     step(state, new Map([[p.id, [move(4)]]]));
     expect(p.lastInputSeq).toBe(9);
@@ -42,12 +43,12 @@ describe("step", () => {
 
   it("applies multiple inputs in one tick in order (catch-up)", () => {
     const state = createMatch(ARENA, 1);
-    const p = addPlayer(state, "a")!;
+    const p = unarmored(addPlayer(state, "a"));
     const twice = { x: p.x, y: p.y };
     step(state, new Map([[p.id, [move(1, p.yaw), move(2, p.yaw)]]]));
     expect(p.lastInputSeq).toBe(2);
     const state2 = createMatch(ARENA, 1);
-    const q = addPlayer(state2, "a")!;
+    const q = unarmored(addPlayer(state2, "a"));
     step(state2, new Map([[q.id, [move(1, q.yaw)]]]));
     step(state2, new Map([[q.id, [move(2, q.yaw)]]]));
     expect({ x: p.x, y: p.y }).toEqual({ x: q.x, y: q.y });
@@ -56,7 +57,7 @@ describe("step", () => {
 
   it("does not move players without input", () => {
     const state = createMatch(ARENA, 1);
-    const p = addPlayer(state, "a")!;
+    const p = unarmored(addPlayer(state, "a"));
     const before = { x: p.x, y: p.y };
     step(state, new Map());
     expect({ x: p.x, y: p.y }).toEqual(before);
@@ -65,8 +66,8 @@ describe("step", () => {
   it("gives identical results regardless of input map insertion order", () => {
     const run = (reverse: boolean) => {
       const state = createMatch(ARENA, 1);
-      const a = addPlayer(state, "a")!;
-      const b = addPlayer(state, "b")!;
+      const a = unarmored(addPlayer(state, "a"));
+      const b = unarmored(addPlayer(state, "b"));
       for (let i = 1; i <= 60; i++) {
         const entries: [number, PlayerInput[]][] = [
           [a.id, [move(i, 0.3)]],
@@ -86,8 +87,8 @@ describe("step combat", () => {
   /** Two players facing each other along row 1 of the arena, both at 25 health. */
   function duel() {
     const state = createMatch(ARENA, 1);
-    const a = addPlayer(state, "a")!;
-    const b = addPlayer(state, "b")!;
+    const a = unarmored(addPlayer(state, "a"));
+    const b = unarmored(addPlayer(state, "b"));
     Object.assign(a, { x: 1.5, y: 1.5, health: 25 });
     Object.assign(b, { x: 5.5, y: 1.5, health: 25 });
     return { state, a, b };

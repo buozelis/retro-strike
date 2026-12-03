@@ -13,6 +13,7 @@ export * from "./sim/weapon";
 export * from "./sim/weapons";
 export * from "./sim/economy";
 export * from "./sim/monsters";
+export * from "./sim/vitals";
 export * from "./sim/combat";
 export * from "./sim/spawn";
 export * from "./sim/step";

@@ -54,7 +54,7 @@ export function runBench(ctx: CanvasRenderingContext2D, r: Renderer): void {
     monsterViews.forEach((m, i) => Object.assign(m, { x: dummies[PLAYERS + i]?.x, y: dummies[PLAYERS + i]?.y }));
     drops.forEach((d, i) => Object.assign(d, { x: dummies[PLAYERS + MONSTERS + i]?.x, y: dummies[PLAYERS + MONSTERS + i]?.y }));
     drawBillboards(r, cam, dummies, dummies.length);
-    drawMinimap(r, ARENA, cam.x, cam.y, cam.yaw, monsterViews, MONSTERS, drops);
+    drawMinimap(r, ARENA, cam.x, cam.y, cam.yaw, monsterViews, MONSTERS, drops, 0xffff);
     ctx.putImageData(r.image, 0, 0);
     samples.push(performance.now() - t0);
 

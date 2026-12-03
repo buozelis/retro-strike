@@ -54,11 +54,15 @@ function traceShot(state: MatchState, shooter: PlayerState, yaw: number, rewound
 }
 
 /**
- * Damages a player. At 0 health they die; a player attacker scores a kill and the kill reward,
- * a monster attacker (`attackerId` ≥ MONSTER_ID_BASE) scores nothing.
+ * Damages a player; armor absorbs up to half. At 0 health they die: a player attacker scores a
+ * kill and takes the victim's wallet plus the kill reward, a monster attacker
+ * (`attackerId` ≥ MONSTER_ID_BASE) scores and takes nothing.
  */
 export function damagePlayer(state: MatchState, victim: PlayerState, attackerId: number, damage: number): void {
-  victim.health = Math.max(0, victim.health - damage);
+  const absorbed = Math.min(victim.armor, Math.floor(damage / 2));
+  victim.armor -= absorbed;
+  victim.health = Math.max(0, victim.health - (damage - absorbed));
+  victim.lastDamageTick = state.tick;
   state.events.push({ kind: EventKind.Hit, a: attackerId, b: victim.id, value: damage });
   if (victim.health > 0) return;
 
@@ -69,7 +73,8 @@ export function damagePlayer(state: MatchState, victim: PlayerState, attackerId:
   const killer = isMonsterId(attackerId) ? undefined : findPlayer(state, attackerId);
   if (killer) {
     killer.kills++;
-    addMoney(killer, KILL_REWARD);
+    addMoney(killer, victim.money + KILL_REWARD);
+    victim.money = 0;
   }
   state.events.push({ kind: EventKind.Kill, a: attackerId, b: victim.id, value: 0 });
 }

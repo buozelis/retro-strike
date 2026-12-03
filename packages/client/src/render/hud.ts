@@ -16,6 +16,7 @@ const YELLOW = pal(Ramp.Yellow, 14);
 const WHITE = pal(Ramp.Gray, 15);
 const GRAY = pal(Ramp.Gray, 9);
 const MONEY = pal(Ramp.Olive, 14);
+const ARMOR = pal(Ramp.Blue, 13);
 const CROSSHAIR = PALETTE32[YELLOW] as number;
 const HIT_MARKER = PALETTE32[WHITE] as number;
 const DAMAGE = PALETTE32[pal(Ramp.Red, 8)] as number;
@@ -139,7 +140,11 @@ export function drawHud(r: Renderer, hud: Hud, self: SnapshotPlayer | null, tick
   if (self) {
     const bottom = SCREEN_H - CHAR_H * 2 - 2;
     drawText(r, `${self.health}`, 6, bottom, self.health > 25 ? WHITE : RED, 2);
-    drawText(r, "HP", 6 + textWidth(`${self.health}`, 2) + 2, bottom + 6, GRAY);
+    const hpWidth = textWidth(`${self.health}`, 2) + 2;
+    drawText(r, "HP", 6 + hpWidth, bottom + 6, GRAY);
+    const armorX = 6 + hpWidth + textWidth("HP") + 8;
+    drawText(r, `${self.armor}`, armorX, bottom, self.armor > 0 ? ARMOR : GRAY, 2);
+    drawText(r, "AR", armorX + textWidth(`${self.armor}`, 2) + 2, bottom + 6, GRAY);
     const gun = gunOf(self.weapon);
     const ammo = self.reloading ? "RELOAD" : `${self.ammo}/${gun.magazine}`;
     drawText(r, ammo, SCREEN_W - textWidth(ammo, 2) - 4, bottom, self.ammo === 0 || self.reloading ? RED : WHITE, 2);

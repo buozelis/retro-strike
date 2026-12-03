@@ -1,4 +1,4 @@
-import { MAX_HEALTH } from "../constants";
+import { MAX_ARMOR, MAX_HEALTH } from "../constants";
 import type { SpawnPoint } from "../map/map";
 import { nextInt } from "../rng";
 import { EventKind, type MatchState, type PlayerState } from "./state";
@@ -42,6 +42,8 @@ export function respawnPlayer(state: MatchState, player: PlayerState): void {
   player.life = "alive";
   player.health = MAX_HEALTH;
   player.weapon = GunId.Rifle;
+  player.armor = MAX_ARMOR;
+  player.lastDamageTick = state.tick;
   player.ammo = GUNS[GunId.Rifle]!.magazine;
   player.respawnAtTick = null;
   player.reloadDoneTick = null;

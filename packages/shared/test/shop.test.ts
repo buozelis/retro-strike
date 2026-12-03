@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { unarmored } from "./util";
 import { RESPAWN_TICKS } from "../src/constants";
 import { parseMap } from "../src/map/map";
 import { resolveShot } from "../src/sim/combat";
@@ -18,7 +19,7 @@ const ROOM = parseMap("room", [
 
 function setup(): { state: MatchState; player: PlayerState } {
   const state = createMatch(ROOM, 9);
-  const player = addPlayer(state, "p")!;
+  const player = unarmored(addPlayer(state, "p"));
   Object.assign(player, { x: 1.5, y: 1.5, yaw: 0 });
   return { state, player };
 }
@@ -91,7 +92,7 @@ describe("guns", () => {
 
   it("the shotgun fires 7 pellets in a fixed fan, summed into one hit per target", () => {
     const { state, player } = setup();
-    const other = addPlayer(state, "q")!;
+    const other = unarmored(addPlayer(state, "q"));
     Object.assign(other, { x: 2.5, y: 1.5 });
     player.weapon = GunId.Shotgun;
     resolveShot(state, player);

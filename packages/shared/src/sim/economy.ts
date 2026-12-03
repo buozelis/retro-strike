@@ -1,7 +1,7 @@
-import { DROP_LIFETIME_TICKS, MAX_DROPS, MAX_MONEY, MONEY_DROP_VALUE, PICKUP_RADIUS } from "../constants";
+import { DROP_LIFETIME_TICKS, MAX_DROPS, MAX_HEALTH, MAX_MONEY, MONEY_DROP_VALUE, PICKUP_RADIUS, POTION_PRICE } from "../constants";
 import { EventKind, type MatchState, type PlayerState } from "./state";
 import { cancelReload } from "./weapon";
-import { GUNS } from "./weapons";
+import { GUNS, ShopItem } from "./weapons";
 
 export function addMoney(player: PlayerState, amount: number): void {
   player.money = Math.min(MAX_MONEY, player.money + amount);
@@ -30,10 +30,21 @@ export function updateDrops(state: MatchState): void {
   while (state.drops.length > 0 && state.tick >= state.drops[0]!.expiresAtTick) state.drops.shift();
 }
 
-/** Buys gun `gunId` when the player is alive and can pay. Returns true on success. */
-export function applyBuy(state: MatchState, player: PlayerState, gunId: number): boolean {
-  const gun = GUNS[gunId];
-  if (!gun || gunId === 0 || player.life !== "alive" || player.money < gun.price) return false;
+/**
+ * Buys shop item `item` (a gun id 1–3, or the health potion) when the player is alive and can
+ * pay. A potion is refused at full health. Returns true on success.
+ */
+export function applyBuy(state: MatchState, player: PlayerState, item: number): boolean {
+  if (player.life !== "alive") return false;
+  if (item === ShopItem.Potion) {
+    if (player.health >= MAX_HEALTH || player.money < POTION_PRICE) return false;
+    player.money -= POTION_PRICE;
+    player.health = MAX_HEALTH;
+    state.events.push({ kind: EventKind.Buy, a: player.id, b: item, value: 0 });
+    return true;
+  }
+  const gun = GUNS[item];
+  if (!gun || item === 0 || player.money < gun.price) return false;
   player.money -= gun.price;
   player.weapon = gun.id;
   player.ammo = gun.magazine;

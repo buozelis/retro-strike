@@ -15,7 +15,7 @@ export interface Controls {
   pendingBuy: number;
 }
 
-const BUY_KEYS: Record<string, number> = { Digit1: 1, Digit2: 2, Digit3: 3 };
+const BUY_KEYS: Record<string, number> = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4 };
 
 export function createControls(canvas: HTMLCanvasElement, onLockChange: (locked: boolean) => void): Controls {
   const c: Controls = {

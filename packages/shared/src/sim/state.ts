@@ -21,6 +21,16 @@ export interface PlayerState {
   money: number;
   /** Gun id, see `GUNS`. */
   weapon: number;
+  armor: number;
+  /** Tick of the last damage taken; health regenerates REGEN_DELAY_TICKS after it. */
+  lastDamageTick: number;
+}
+
+/** Armor pickup at a fixed map point; available when `tick >= availableAtTick`. */
+export interface ArmorPickup {
+  x: number;
+  y: number;
+  availableAtTick: number;
 }
 
 export interface MonsterState {
@@ -49,12 +59,14 @@ export const EventKind = {
   Respawn: 4,
   Pickup: 5,
   Buy: 6,
+  Armor: 7,
 } as const;
 export type EventKind = (typeof EventKind)[keyof typeof EventKind];
 
 /**
  * shot: a=shooter. hit: a=attacker, b=victim, value=damage. kill: a=killer, b=victim.
- * respawn: a=player. pickup: a=player, b=drop, value=dollars/10. buy: a=player, b=gun.
+ * respawn: a=player. pickup: a=player, b=drop, value=dollars/10. buy: a=player, b=shop item.
+ * armor: a=player, b=armor pickup index.
  * Ids ≥ MONSTER_ID_BASE are monsters.
  */
 export interface MatchEvent {
@@ -71,7 +83,7 @@ export interface PlayerInput {
   yaw: number;
   fire: boolean;
   reload: boolean;
-  /** 0 = nothing, otherwise the gun id to buy. */
+  /** 0 = nothing, otherwise the shop item to buy (`ShopItem`). */
   buy: number;
 }
 
@@ -88,6 +100,8 @@ export interface MatchState {
   /** Oldest first. */
   drops: Drop[];
   nextDropId: number;
+  /** One per map armor spawn, in map order. */
+  armorPickups: ArmorPickup[];
   /** Events produced by the most recent step only. */
   events: MatchEvent[];
   /** Static map data; not part of the evolving state. */
@@ -105,6 +119,7 @@ export function createMatch(map: MapDef, seed: number): MatchState {
     nextMonsterSpawnTick: 0,
     drops: [],
     nextDropId: 1,
+    armorPickups: map.armorSpawns.map((p) => ({ x: p.x, y: p.y, availableAtTick: 0 })),
     events: [],
     map,
   };

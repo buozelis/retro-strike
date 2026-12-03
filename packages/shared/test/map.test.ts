@@ -23,6 +23,25 @@ describe("parseMap", () => {
     expect(ARENA.monsterSpawns.length).toBeGreaterThanOrEqual(8);
   });
 
+  it("the desert map has 8 spawns, 4 armor pickups, and every floor tile is reachable", () => {
+    expect([ARENA.width, ARENA.height, ARENA.spawns.length, ARENA.armorSpawns.length]).toEqual([32, 32, 8, 4]);
+    const floor = (x: number, y: number) => tileAt(ARENA, x, y) === 0;
+    const start = ARENA.spawns[0]!;
+    const seen = new Set([`${Math.floor(start.x)},${Math.floor(start.y)}`]);
+    const queue = [[Math.floor(start.x), Math.floor(start.y)] as const];
+    while (queue.length > 0) {
+      const [x, y] = queue.pop()!;
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
+        const key = `${nx},${ny}`;
+        if (!seen.has(key) && floor(nx, ny)) {
+          seen.add(key);
+          queue.push([nx, ny]);
+        }
+      }
+    }
+    expect(seen.size).toBe(ARENA.tiles.filter((t) => t === 0).length);
+  });
+
   it("treats outside the map as wall", () => {
     const map = parseMap("t", ["###", "#.#", "###"]);
     expect(tileAt(map, -1, 1)).toBe(1);

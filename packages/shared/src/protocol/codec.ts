@@ -1,6 +1,6 @@
 import { MAX_INPUTS_PER_MESSAGE, NAME_MAX_LENGTH } from "../constants";
-import { GUNS } from "../sim/weapons";
-import { EventKind, type Drop, type MatchEvent, type MonsterState, type PlayerInput, type PlayerState } from "../sim/state";
+import { MAX_SHOP_ITEM } from "../sim/weapons";
+import { EventKind, type ArmorPickup, type Drop, type MatchEvent, type MonsterState, type PlayerInput, type PlayerState } from "../sim/state";
 import {
   MsgType,
   RejectReason,
@@ -63,7 +63,7 @@ function readInputEntry(r: Reader): PlayerInput {
   const buttons = readU8(r);
   const yaw = readF32(r);
   const buy = readU8(r);
-  if (buy >= GUNS.length) throw new ProtocolError("bad buy");
+  if (buy > MAX_SHOP_ITEM) throw new ProtocolError("bad buy");
   if (buttons & 0xc0) throw new ProtocolError("reserved bits set");
   if (!Number.isFinite(yaw)) throw new ProtocolError("non-finite yaw");
   return {
@@ -143,6 +143,7 @@ export function encodeSnapshot(
   players: readonly PlayerState[],
   monsters: readonly MonsterState[],
   drops: readonly Drop[],
+  armorPickups: readonly ArmorPickup[],
   events: readonly MatchEvent[],
 ): void {
   resetWriter(w);
@@ -163,6 +164,7 @@ export function encodeSnapshot(
     writeU16(w, Math.min(0xffff, p.deaths));
     writeU16(w, p.money);
     writeU8(w, p.weapon);
+    writeU8(w, p.armor);
   }
   writeU8(w, monsters.length);
   for (const m of monsters) {
@@ -170,7 +172,6 @@ export function encodeSnapshot(
     writeU16(w, toFixed(m.x));
     writeU16(w, toFixed(m.y));
     writeU8(w, m.health);
-    writeU8(w, 0);
   }
   writeU8(w, drops.length);
   for (const d of drops) {
@@ -178,6 +179,11 @@ export function encodeSnapshot(
     writeU16(w, toFixed(d.x));
     writeU16(w, toFixed(d.y));
   }
+  let armorMask = 0;
+  armorPickups.forEach((a, i) => {
+    if (tick >= a.availableAtTick) armorMask |= 1 << i;
+  });
+  writeU16(w, armorMask);
   writeU8(w, events.length);
   for (const e of events) {
     writeU8(w, e.kind);
@@ -218,7 +224,8 @@ function readSnapshotPlayer(r: Reader): SnapshotPlayer {
   const deaths = readU16(r);
   const money = readU16(r);
   const weapon = readU8(r);
-  return { id, x, y, yaw, health, alive: (flags & 1) !== 0, reloading: (flags & 2) !== 0, ammo, kills, deaths, money, weapon };
+  const armor = readU8(r);
+  return { id, x, y, yaw, health, alive: (flags & 1) !== 0, reloading: (flags & 2) !== 0, ammo, kills, deaths, money, weapon, armor };
 }
 
 function readMonster(r: Reader): SnapshotMonster {
@@ -226,7 +233,6 @@ function readMonster(r: Reader): SnapshotMonster {
   const x = readU16(r) / 256;
   const y = readU16(r) / 256;
   const health = readU8(r);
-  readU8(r);
   return { id, x, y, health };
 }
 
@@ -274,10 +280,11 @@ export function decodeServerMessage(bytes: Uint8Array): ServerMessage {
       const drops: SnapshotDrop[] = [];
       const dropCount = readU8(r);
       for (let i = 0; i < dropCount; i++) drops.push(readDrop(r));
+      const armorMask = readU16(r);
       const events: MatchEvent[] = [];
       const eventCount = readU8(r);
       for (let i = 0; i < eventCount; i++) events.push(readEvent(r));
-      msg = { type, tick, ackInputSeq, rttMs, players, monsters, drops, events };
+      msg = { type, tick, ackInputSeq, rttMs, players, monsters, drops, armorMask, events };
       break;
     }
     case MsgType.Ping:

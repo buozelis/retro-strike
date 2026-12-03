@@ -7,6 +7,7 @@ import { decayCorrection, viewX, viewY } from "./net/prediction";
 import { createHud, drawHud, hudEvents, hudLocalShot } from "./render/hud";
 import { createRenderer, renderScene, type Camera } from "./render/raycaster";
 import { drawMinimap } from "./render/minimap";
+import { ARMOR_SPRITE } from "./render/armor-sprite";
 import { MONSTER_SPRITE } from "./render/monster-sprite";
 import { MONEY_SPRITE } from "./render/pickup-sprite";
 import { PLAYER_DEF, tintForPlayer } from "./render/player-sprite";
@@ -60,6 +61,7 @@ function onSnapshot(s: Session, msg: SnapshotMsg): void {
     else if (e.kind === EventKind.Kill && e.b === s.localId) sfx.death();
     else if (e.kind === EventKind.Pickup && e.a === s.localId) sfx.pickup();
     else if (e.kind === EventKind.Buy && e.a === s.localId) sfx.buy();
+    else if (e.kind === EventKind.Armor && e.a === s.localId) sfx.pickup();
     else if (e.kind === EventKind.Respawn && e.a === s.localId) {
       sfx.respawn();
       yawSynced = false;
@@ -178,9 +180,12 @@ function frame(now: number): void {
     }
     for (let i = 0; i < monsterCount; i++) add((monsters[i] as MonsterView).x, (monsters[i] as MonsterView).y, MONSTER_SPRITE, NO_TINT);
     for (const d of drops) add(d.x, d.y, MONEY_SPRITE, NO_TINT);
+    ARENA.armorSpawns.forEach((a, i) => {
+      if (s.armorMask & (1 << i)) add(a.x, a.y, ARMOR_SPRITE, NO_TINT);
+    });
     drawBillboards(renderer, camera, billboards, count);
     drawHud(renderer, hud, s.self, s.tick, now);
-    if (controls.minimapOn) drawMinimap(renderer, ARENA, camera.x, camera.y, camera.yaw, monsters, monsterCount, drops);
+    if (controls.minimapOn) drawMinimap(renderer, ARENA, camera.x, camera.y, camera.yaw, monsters, monsterCount, drops, s.armorMask);
     if (controls.shopOpen && s.self?.alive) drawShop(renderer, s.self);
     if (controls.keys.has("Tab")) drawScoreboard(renderer, s.players, s.names, s.localId);
     dev.setPing(s.rttMs);

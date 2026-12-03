@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { unarmored } from "./util";
 import {
   MAX_HEALTH,
   MONSTER_BITE_DAMAGE,
@@ -29,7 +30,7 @@ const HALL = parseMap("hall", [
 
 function setup(): { state: MatchState; player: PlayerState } {
   const state = createMatch(HALL, 3);
-  const player = addPlayer(state, "p")!;
+  const player = unarmored(addPlayer(state, "p"));
   player.x = 1.5;
   player.y = 1.5;
   return { state, player };

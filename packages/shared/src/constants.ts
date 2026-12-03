@@ -42,6 +42,15 @@ export const PICKUP_RADIUS = 0.5;
 export const KILL_REWARD = 150;
 export const MAX_MONEY = 9999;
 
+export const MAX_ARMOR = 100;
+export const ARMOR_PICKUP_VALUE = 50;
+export const ARMOR_RESPAWN_TICKS = 600;
+export const ARMOR_PICKUP_RADIUS = 0.5;
+/** 5 s without damage before health regenerates, then 1 HP every 3 ticks (10 per second). */
+export const REGEN_DELAY_TICKS = 150;
+export const REGEN_INTERVAL_TICKS = 3;
+export const POTION_PRICE = 100;
+
 export const MAX_INPUTS_PER_MESSAGE = 3;
 export const INPUT_QUEUE_MAX = 6;
 export const MAX_CLIENT_FRAME_BYTES = 1024;

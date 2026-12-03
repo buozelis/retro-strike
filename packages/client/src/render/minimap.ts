@@ -17,6 +17,7 @@ const FRAME = PALETTE32[pal(Ramp.Gray, 6)] as number;
 const SELF = PALETTE32[pal(Ramp.Yellow, 15)] as number;
 const MONSTER = PALETTE32[pal(Ramp.Red, 13)] as number;
 const DROP = PALETTE32[pal(Ramp.Olive, 13)] as number;
+const ARMOR = PALETTE32[pal(Ramp.Blue, 13)] as number;
 
 function dot(r: Renderer, wx: number, wy: number, cx: number, cy: number, color: number): void {
   const px = Math.round(LEFT + MINIMAP_SIZE / 2 + (wx - cx) * SCALE) - 1;
@@ -26,7 +27,8 @@ function dot(r: Renderer, wx: number, wy: number, cx: number, cy: number, color:
 }
 
 /**
- * North-up map centred on the local player: walls, the player's facing, monsters, and money.
+ * North-up map centred on the local player: walls, the player's facing, monsters, money, and
+ * available armor.
  * Other players are deliberately left out.
  */
 export function drawMinimap(
@@ -38,6 +40,7 @@ export function drawMinimap(
   monsters: readonly MonsterView[],
   monsterCount: number,
   drops: readonly SnapshotDrop[],
+  armorMask: number,
 ): void {
   const pixels = r.pixels;
   for (let py = 0; py < MINIMAP_SIZE; py++) {
@@ -54,6 +57,9 @@ export function drawMinimap(
   fillRect(r, LEFT - 1, TOP, 1, MINIMAP_SIZE, FRAME);
   fillRect(r, LEFT + MINIMAP_SIZE, TOP, 1, MINIMAP_SIZE, FRAME);
 
+  map.armorSpawns.forEach((a, i) => {
+    if (armorMask & (1 << i)) dot(r, a.x, a.y, x, y, ARMOR);
+  });
   for (const d of drops) dot(r, d.x, d.y, x, y, DROP);
   for (let i = 0; i < monsterCount; i++) {
     const m = monsters[i] as MonsterView;

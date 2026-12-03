@@ -6,8 +6,11 @@ shared map, server-authoritative netcode.
 **Play:** https://game--retro-strike.playground.vinted.dev
 
 Controls: click to play, WASD move, mouse aim, left click fire, R reload, hold Tab for the
-scoreboard, B shop (then 1 SMG, 2 shotgun, 3 heavy rifle), M minimap, Esc for the menu (mouse
-sensitivity). Monsters roam the arena; kill them for money drops and spend it in the shop.
+scoreboard, B shop (then 1 SMG, 2 shotgun, 3 heavy rifle, 4 health potion), M minimap, Esc for the menu
+(mouse sensitivity). Monsters roam the desert map "Sandstorm"; kill them for money drops, kill
+players to take their whole wallet, and spend it in the shop. You spawn with 100 armor (soaks
+half of each hit), blue vests on the map give +50, and health regenerates after 5 s without
+damage.
 
 ## Run locally
 

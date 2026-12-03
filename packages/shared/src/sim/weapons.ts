@@ -10,6 +10,10 @@ export interface Gun {
 
 export const GunId = { Rifle: 0, Smg: 1, Shotgun: 2, HeavyRifle: 3 } as const;
 
+/** Values of the input `buy` byte: guns 1–3 by gun id, then consumables. */
+export const ShopItem = { None: 0, Smg: 1, Shotgun: 2, HeavyRifle: 3, Potion: 4 } as const;
+export const MAX_SHOP_ITEM = ShopItem.Potion;
+
 /** Indexed by gun id. Tuning defaults from research.md R5. */
 export const GUNS: readonly Gun[] = [
   { id: GunId.Rifle, name: "RIFLE", price: 0, damage: 25, fireIntervalTicks: 3, magazine: 30, pellets: 1 },
