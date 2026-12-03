@@ -17,6 +17,10 @@ const p = (id: number, kills: number, deaths: number): SnapshotPlayer => ({
   weapon: 0,
   armor: 100,
   grenades: 0,
+  protected: false,
+  damageBoost: false,
+  speedBoost: false,
+  streak: 0,
 });
 
 describe("sortScoreboard", () => {

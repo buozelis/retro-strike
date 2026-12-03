@@ -23,3 +23,4 @@ export * from "./protocol/messages";
 export * from "./protocol/writer";
 export * from "./protocol/reader";
 export * from "./protocol/codec";
+export * from "./protocol/snapshot";

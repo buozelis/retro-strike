@@ -70,6 +70,10 @@ export interface SnapshotPlayer {
   weapon: number;
   armor: number;
   grenades: number;
+  protected: boolean;
+  damageBoost: boolean;
+  speedBoost: boolean;
+  streak: number;
 }
 export interface SnapshotMonster {
   id: number;
@@ -100,6 +104,8 @@ export interface SnapshotMsg {
   drops: SnapshotDrop[];
   /** Bit i set = map armor pickup i is available. */
   armorMask: number;
+  /** Bit i set = map power-up i is available. */
+  powerupMask: number;
   grenades: SnapshotGrenade[];
   events: MatchEvent[];
 }

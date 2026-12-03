@@ -26,6 +26,13 @@ export interface PlayerState {
   lastDamageTick: number;
   grenades: number;
   nextThrowTick: number;
+  /** Damage is ignored while `tick < protectedUntilTick`. */
+  protectedUntilTick: number;
+  /** Player kills since the last death. */
+  streak: number;
+  /** Power-up effects are active while `tick < …UntilTick`. */
+  damageBoostUntilTick: number;
+  speedBoostUntilTick: number;
 }
 
 export interface GrenadeState {
@@ -36,6 +43,17 @@ export interface GrenadeState {
   vx: number;
   vy: number;
   explodeAtTick: number;
+}
+
+export const PowerupKind = { Damage: 0, Speed: 1 } as const;
+export type PowerupKind = (typeof PowerupKind)[keyof typeof PowerupKind];
+
+/** Power-up at a fixed map point; available when `tick >= availableAtTick`. */
+export interface Powerup {
+  x: number;
+  y: number;
+  kind: PowerupKind;
+  availableAtTick: number;
 }
 
 /** Armor pickup at a fixed map point; available when `tick >= availableAtTick`. */
@@ -83,6 +101,10 @@ export const EventKind = {
   Armor: 7,
   Explode: 8,
   Gift: 9,
+  Headshot: 10,
+  Streak: 11,
+  Shutdown: 12,
+  Powerup: 13,
 } as const;
 export type EventKind = (typeof EventKind)[keyof typeof EventKind];
 
@@ -90,7 +112,9 @@ export type EventKind = (typeof EventKind)[keyof typeof EventKind];
  * shot: a=shooter. hit: a=attacker, b=victim, value=damage. kill: a=killer, b=victim.
  * respawn: a=player. pickup: a=player, b=drop, value=dollars/10. buy: a=player, b=shop item.
  * armor: a=player, b=armor pickup index. explode: a=thrower, b=grenade id.
- * gift: a=player, b=shop item granted.
+ * gift: a=player, b=shop item granted. headshot: a=attacker, b=victim (alongside the hit).
+ * streak: a=player, value=streak length, on reaching a STREAK_NAMES length.
+ * shutdown: a=killer, b=victim, value=bounty/10. powerup: a=player, b=power-up index, value=kind.
  * Ids ≥ MONSTER_ID_BASE are monsters.
  */
 export interface MatchEvent {
@@ -127,6 +151,8 @@ export interface MatchState {
   nextDropId: number;
   /** One per map armor spawn, in map order. */
   armorPickups: ArmorPickup[];
+  /** One per map power-up spawn, in map order. */
+  powerups: Powerup[];
   /** Live grenades, oldest first. */
   grenades: GrenadeState[];
   nextGrenadeId: number;
@@ -148,6 +174,7 @@ export function createMatch(map: MapDef, seed: number): MatchState {
     drops: [],
     nextDropId: 1,
     armorPickups: map.armorSpawns.map((p) => ({ x: p.x, y: p.y, availableAtTick: 0 })),
+    powerups: map.powerupSpawns.map((p) => ({ x: p.x, y: p.y, kind: p.kind as PowerupKind, availableAtTick: 0 })),
     grenades: [],
     nextGrenadeId: 1,
     events: [],
@@ -162,3 +189,12 @@ export function findPlayer(state: MatchState, id: number): PlayerState | undefin
 export function isMonsterId(id: number): boolean {
   return id >= MONSTER_ID_BASE;
 }
+
+/** Announcer text for streak lengths that get announced. */
+export const STREAK_NAMES: Readonly<Record<number, string>> = {
+  2: "DOUBLE KILL",
+  3: "KILLING SPREE",
+  5: "RAMPAGE",
+  7: "UNSTOPPABLE",
+  10: "GODLIKE",
+};

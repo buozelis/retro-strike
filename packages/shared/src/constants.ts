@@ -69,6 +69,22 @@ export const GRENADE_BLAST_RADIUS = 3.5;
 export const GRENADE_MAX_DAMAGE = 100;
 export const ARMOR_REFILL_PRICE = 150;
 
+/** Damage is ignored for 2 s after spawning; firing ends it early. */
+export const SPAWN_PROTECTION_TICKS = 60;
+/** A hitscan ray passing within this distance of a player's centre is a headshot. */
+export const HEADSHOT_RADIUS = 0.07;
+export const HEADSHOT_MULTIPLIER = 2;
+/** Killing a player on a streak of at least SHUTDOWN_MIN_STREAK pays a bounty per streak kill. */
+export const SHUTDOWN_MIN_STREAK = 3;
+export const STREAK_BOUNTY_PER_KILL = 50;
+export const MAX_STREAK_BOUNTY = 500;
+export const MAX_POWERUPS = 8;
+export const POWERUP_RESPAWN_TICKS = 900;
+export const POWERUP_DURATION_TICKS = 300;
+export const POWERUP_PICKUP_RADIUS = 0.5;
+export const DAMAGE_BOOST_MULTIPLIER = 2;
+export const SPEED_BOOST_MULTIPLIER = 1.5;
+
 export const MAX_INPUTS_PER_MESSAGE = 3;
 export const INPUT_QUEUE_MAX = 6;
 export const MAX_CLIENT_FRAME_BYTES = 1024;

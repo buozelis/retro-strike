@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_PLAYERS } from "../src/constants";
 import { fnv1a } from "../src/hash";
 import { ARENA } from "../src/map/arena";
-import { encodeSnapshot } from "../src/protocol/codec";
+import { encodeSnapshot } from "../src/protocol/snapshot";
 import { createWriter, writtenBytes } from "../src/protocol/writer";
 import { nextInt } from "../src/rng";
 import { addPlayer } from "../src/sim/players";
@@ -90,7 +90,7 @@ function run(log?: InputLog): RunResult {
       else if (e.kind === EventKind.Buy) buys++;
       else if (e.kind === EventKind.Explode) explosions++;
     }
-    encodeSnapshot(w, state.tick, 0, 0, state.players, state.monsters, state.drops, state.armorPickups, state.grenades, state.events);
+    encodeSnapshot(w, state.tick, 0, 0, state.players, state.monsters, state.drops, state.armorPickups, state.powerups, state.grenades, state.events);
     hashes.push(fnv1a(writtenBytes(w)));
   }
   return { hashes, kills, monsterKills, pickups, buys, explosions, log: recorded };

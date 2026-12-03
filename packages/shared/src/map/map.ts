@@ -13,6 +13,8 @@ export interface MapDef {
   spawns: SpawnPoint[];
   monsterSpawns: { x: number; y: number }[];
   armorSpawns: { x: number; y: number }[];
+  /** `kind` is a PowerupKind: 0 = double damage, 1 = speed. */
+  powerupSpawns: { x: number; y: number; kind: number }[];
 }
 
 const SPAWN_YAW: Record<string, number> = {
@@ -25,7 +27,8 @@ const SPAWN_YAW: Record<string, number> = {
 /**
  * Parses an ASCII grid. `#` = wall texture 1, `1`-`9` = wall texture id, `.` = floor,
  * `>` `v` `<` `^` = floor with a spawn point facing that direction, `m` = floor with a monster
- * spawn point, `a` = floor with an armor pickup.
+ * spawn point, `a` = floor with an armor pickup, `d` / `s` = floor with a double-damage / speed
+ * power-up.
  */
 export function parseMap(id: string, rows: readonly string[]): MapDef {
   const height = rows.length;
@@ -36,6 +39,7 @@ export function parseMap(id: string, rows: readonly string[]): MapDef {
   const spawns: SpawnPoint[] = [];
   const monsterSpawns: { x: number; y: number }[] = [];
   const armorSpawns: { x: number; y: number }[] = [];
+  const powerupSpawns: { x: number; y: number; kind: number }[] = [];
 
   rows.forEach((row, y) => {
     if (row.length !== width) throw new Error(`map ${id}: row ${y} has length ${row.length}`);
@@ -52,6 +56,9 @@ export function parseMap(id: string, rows: readonly string[]): MapDef {
       } else if (ch === "a") {
         tile = 0;
         armorSpawns.push({ x: x + 0.5, y: y + 0.5 });
+      } else if (ch === "d" || ch === "s") {
+        tile = 0;
+        powerupSpawns.push({ x: x + 0.5, y: y + 0.5, kind: ch === "d" ? 0 : 1 });
       } else if (ch in SPAWN_YAW) {
         tile = 0;
         spawns.push({ x: x + 0.5, y: y + 0.5, yaw: SPAWN_YAW[ch] as number });
@@ -62,7 +69,8 @@ export function parseMap(id: string, rows: readonly string[]): MapDef {
   });
 
   if (armorSpawns.length > 16) throw new Error(`map ${id}: more than 16 armor pickups`);
-  return { id, width, height, tiles, spawns, monsterSpawns, armorSpawns };
+  if (powerupSpawns.length > 8) throw new Error(`map ${id}: more than 8 power-ups`);
+  return { id, width, height, tiles, spawns, monsterSpawns, armorSpawns, powerupSpawns };
 }
 
 /** Tile id at integer tile coordinates; outside the map counts as wall. */

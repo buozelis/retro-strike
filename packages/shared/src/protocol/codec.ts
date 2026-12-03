@@ -1,6 +1,6 @@
 import { MAX_INPUTS_PER_MESSAGE, NAME_MAX_LENGTH } from "../constants";
 import { MAX_SHOP_ITEM } from "../sim/weapons";
-import { DropKind, EventKind, MonsterKind, type ArmorPickup, type Drop, type GrenadeState, type MatchEvent, type MonsterState, type PlayerInput, type PlayerState } from "../sim/state";
+import { DropKind, EventKind, MonsterKind, type MatchEvent, type PlayerInput } from "../sim/state";
 import {
   MsgType,
   RejectReason,
@@ -138,78 +138,6 @@ export function encodeRoster(w: Writer, players: readonly { id: number; name: st
   }
 }
 
-export function encodeSnapshot(
-  w: Writer,
-  tick: number,
-  ackInputSeq: number,
-  rttMs: number,
-  players: readonly PlayerState[],
-  monsters: readonly MonsterState[],
-  drops: readonly Drop[],
-  armorPickups: readonly ArmorPickup[],
-  grenades: readonly GrenadeState[],
-  events: readonly MatchEvent[],
-): void {
-  resetWriter(w);
-  writeU8(w, MsgType.Snapshot);
-  writeU32(w, tick);
-  writeU32(w, ackInputSeq);
-  writeU16(w, Math.min(0xffff, Math.max(0, Math.round(rttMs))));
-  writeU8(w, players.length);
-  for (const p of players) {
-    writeU16(w, p.id);
-    writeF32(w, p.x);
-    writeF32(w, p.y);
-    writeF32(w, p.yaw);
-    writeU8(w, p.health);
-    writeU8(w, (p.life === "alive" ? 1 : 0) | (p.reloadDoneTick !== null ? 2 : 0));
-    writeU8(w, p.ammo);
-    writeU16(w, Math.min(0xffff, p.kills));
-    writeU16(w, Math.min(0xffff, p.deaths));
-    writeU16(w, p.money);
-    writeU8(w, p.weapon);
-    writeU8(w, p.armor);
-    writeU8(w, p.grenades);
-  }
-  writeU8(w, monsters.length);
-  for (const m of monsters) {
-    writeU16(w, m.id);
-    writeU8(w, m.kind);
-    writeU16(w, toFixed(m.x));
-    writeU16(w, toFixed(m.y));
-    writeU8(w, m.health);
-  }
-  writeU8(w, drops.length);
-  for (const d of drops) {
-    writeU16(w, d.id);
-    writeU8(w, d.kind);
-    writeU16(w, toFixed(d.x));
-    writeU16(w, toFixed(d.y));
-  }
-  let armorMask = 0;
-  armorPickups.forEach((a, i) => {
-    if (tick >= a.availableAtTick) armorMask |= 1 << i;
-  });
-  writeU16(w, armorMask);
-  writeU8(w, grenades.length);
-  for (const g of grenades) {
-    writeU16(w, g.id);
-    writeU16(w, toFixed(g.x));
-    writeU16(w, toFixed(g.y));
-  }
-  writeU8(w, events.length);
-  for (const e of events) {
-    writeU8(w, e.kind);
-    writeU16(w, e.a);
-    writeU16(w, e.b);
-    writeU8(w, e.value);
-  }
-}
-
-/** Tile coordinates as u16 with 1/256 tile precision. */
-function toFixed(v: number): number {
-  return Math.min(0xffff, Math.max(0, Math.round(v * 256)));
-}
 
 export function encodePing(w: Writer, pingId: number): void {
   resetWriter(w);
@@ -239,9 +167,11 @@ function readSnapshotPlayer(r: Reader): SnapshotPlayer {
   const weapon = readU8(r);
   const armor = readU8(r);
   const grenades = readU8(r);
+  const streak = readU8(r);
   return {
     id, x, y, yaw, health, alive: (flags & 1) !== 0, reloading: (flags & 2) !== 0,
     ammo, kills, deaths, money, weapon, armor, grenades,
+    protected: (flags & 4) !== 0, damageBoost: (flags & 8) !== 0, speedBoost: (flags & 16) !== 0, streak,
   };
 }
 
@@ -304,13 +234,14 @@ export function decodeServerMessage(bytes: Uint8Array): ServerMessage {
       const dropCount = readU8(r);
       for (let i = 0; i < dropCount; i++) drops.push(readDrop(r));
       const armorMask = readU16(r);
+      const powerupMask = readU8(r);
       const grenades: SnapshotGrenade[] = [];
       const grenadeCount = readU8(r);
       for (let i = 0; i < grenadeCount; i++) grenades.push(readGrenade(r));
       const events: MatchEvent[] = [];
       const eventCount = readU8(r);
       for (let i = 0; i < eventCount; i++) events.push(readEvent(r));
-      msg = { type, tick, ackInputSeq, rttMs, players, monsters, drops, armorMask, grenades, events };
+      msg = { type, tick, ackInputSeq, rttMs, players, monsters, drops, armorMask, powerupMask, grenades, events };
       break;
     }
     case MsgType.Ping:

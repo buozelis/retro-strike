@@ -1,4 +1,4 @@
-import { MAGAZINE_SIZE, MAX_ARMOR, MAX_HEALTH, MAX_PLAYERS, NAME_MAX_LENGTH } from "../constants";
+import { MAGAZINE_SIZE, MAX_ARMOR, MAX_HEALTH, MAX_PLAYERS, NAME_MAX_LENGTH, SPAWN_PROTECTION_TICKS } from "../constants";
 import { chooseSpawnPoint } from "./spawn";
 import type { MatchState, PlayerState } from "./state";
 import { GunId } from "./weapons";
@@ -37,6 +37,10 @@ export function addPlayer(state: MatchState, name: string): PlayerState | null {
     lastDamageTick: state.tick,
     grenades: 0,
     nextThrowTick: state.tick,
+    protectedUntilTick: state.tick + SPAWN_PROTECTION_TICKS,
+    streak: 0,
+    damageBoostUntilTick: 0,
+    speedBoostUntilTick: 0,
   };
   // Ids only increase, so appending keeps players sorted by id.
   state.players.push(player);

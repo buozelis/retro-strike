@@ -9,10 +9,10 @@ import {
   encodeReject,
   encodeRoster,
   encodeShutdown,
-  encodeSnapshot,
   encodeWelcome,
 } from "../src/protocol/codec";
 import { MsgType, RejectReason } from "../src/protocol/messages";
+import { encodeSnapshot } from "../src/protocol/snapshot";
 import { ProtocolError } from "../src/protocol/reader";
 import { createWriter, writtenBytes } from "../src/protocol/writer";
 import type { PlayerInput, PlayerState } from "../src/sim/state";
@@ -53,6 +53,10 @@ const player: PlayerState = {
   lastDamageTick: 0,
   grenades: 3,
   nextThrowTick: 0,
+  protectedUntilTick: 200,
+  streak: 4,
+  damageBoostUntilTick: 0,
+  speedBoostUntilTick: 120,
 };
 
 describe("client messages round trip", () => {
@@ -104,19 +108,22 @@ describe("server messages round trip", () => {
   it("Snapshot with players and events", () => {
     const events = [{ kind: 3 as const, a: 1, b: 2, value: 0 }, { kind: 2 as const, a: 1, b: 2, value: 25 }];
     const armor = [{ x: 1, y: 1, availableAtTick: 0 }, { x: 2, y: 2, availableAtTick: 500 }, { x: 3, y: 3, availableAtTick: 99 }];
-    encodeSnapshot(w, 99, 1234, 80.4, [player], [], [], armor, [], events);
-    expect(writtenBytes(w).length).toBe(12 + 26 + 1 + 1 + 2 + 1 + 1 + 2 * 6);
+    const powerups = [{ x: 1, y: 1, kind: 1 as const, availableAtTick: 100 }, { x: 2, y: 2, kind: 0 as const, availableAtTick: 0 }];
+    encodeSnapshot(w, 99, 1234, 80.4, [player], [], [], armor, powerups, [], events);
+    expect(writtenBytes(w).length).toBe(12 + 27 + 1 + 1 + 2 + 1 + 1 + 1 + 2 * 6);
     expect(decodeServerMessage(bytes())).toEqual({
       type: MsgType.Snapshot,
       tick: 99,
       ackInputSeq: 1234,
       rttMs: 80,
       players: [
-        { id: 65535, x: 12.5, y: 3.25, yaw: -3, health: 75, alive: true, reloading: true, ammo: 30, kills: 7, deaths: 65535, money: 9999, weapon: 3, armor: 100, grenades: 3 },
+        { id: 65535, x: 12.5, y: 3.25, yaw: -3, health: 75, alive: true, reloading: true, ammo: 30, kills: 7, deaths: 65535, money: 9999, weapon: 3, armor: 100, grenades: 3,
+          protected: true, damageBoost: false, speedBoost: true, streak: 4 },
       ],
       monsters: [],
       drops: [],
       armorMask: 0b101,
+      powerupMask: 0b10,
       grenades: [],
       events,
     });
@@ -125,14 +132,14 @@ describe("server messages round trip", () => {
   it("Snapshot with monsters and drops at 1/256 tile precision", () => {
     const monster = { id: 65535, kind: 0 as const, x: 30.5, y: 1.25, heading: 0, health: 60, targetId: 0, nextThinkTick: 0, nextBiteTick: 0 };
     const drop = { id: 7, kind: 1 as const, x: 2.75, y: 29.5, expiresAtTick: 0 };
-    encodeSnapshot(w, 1, 0, 0, [], [monster], [drop], [], [{ id: 9, ownerId: 1, x: 4.5, y: 6.25, vx: 0, vy: 0, explodeAtTick: 0 }], []);
+    encodeSnapshot(w, 1, 0, 0, [], [monster], [drop], [], [], [{ id: 9, ownerId: 1, x: 4.5, y: 6.25, vx: 0, vy: 0, explodeAtTick: 0 }], []);
     const msg = decodeServerMessage(bytes());
     expect(msg.type === MsgType.Snapshot && [msg.monsters, msg.drops]).toEqual([
       [{ id: 65535, kind: 0 as const, x: 30.5, y: 1.25, health: 60 }],
       [{ id: 7, kind: 1 as const, x: 2.75, y: 29.5 }],
     ]);
     expect(msg.type === MsgType.Snapshot && msg.grenades).toEqual([{ id: 9, x: 4.5, y: 6.25 }]);
-    encodeSnapshot(w, 1, 0, 0, [], [{ ...monster, kind: 2 as 0 }], [], [], [], []);
+    encodeSnapshot(w, 1, 0, 0, [], [{ ...monster, kind: 2 as 0 }], [], [], [], [], []);
     expect(() => decodeServerMessage(bytes())).toThrow(ProtocolError);
   });
 
@@ -144,7 +151,8 @@ describe("server messages round trip", () => {
     const events = Array.from({ length: 24 }, () => ({ kind: 2 as const, a: 1, b: 2, value: 25 }));
     const grenades = Array.from({ length: 16 }, (_, i) => ({ id: i + 1, ownerId: 1, x: 3, y: 3, vx: 0, vy: 0, explodeAtTick: 0 }));
     const armor = Array.from({ length: 16 }, () => ({ x: 1, y: 1, availableAtTick: 0 }));
-    encodeSnapshot(w, 1, 0, 0, Array(16).fill(player), monsters, drops, armor, grenades, events);
+    const powerups = Array.from({ length: 8 }, () => ({ x: 1, y: 1, kind: 0 as const, availableAtTick: 0 }));
+    encodeSnapshot(w, 1, 0, 0, Array(16).fill(player), monsters, drops, armor, powerups, grenades, events);
     expect(writtenBytes(w).length).toBeLessThanOrEqual(1066);
   });
 });
