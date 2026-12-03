@@ -1,10 +1,9 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 1.1.0 (MINOR: VI materially expanded)
-- Modified principles: VI. Retro Look, Deathmatch Play now allows server-controlled monsters
-  and a per-player money + buy-menu economy; rounds/objectives/teams remain out of scope
-- Netcode Baseline: added caps of 16 monsters and 32 pickups
-- Constitution Check item 6 updated
+- Version change: 1.1.0 → 1.2.0 (MINOR: VI economy and pickups expanded)
+- Modified principles: VI. Retro Look, Deathmatch Play now allows armor, map pickups other than
+  money (e.g. armor), consumable shop items (e.g. health potions), health regeneration, and
+  money transfer on kills; rounds/objectives/teams remain out of scope
 - Added/removed sections: none
 - Deferred TODOs: none
 -->
@@ -125,9 +124,12 @@ Rationale: deterministic code is cheap to test; tests are the guardrail that kee
   their spawning, movement, targeting, and attacks MUST run inside `step` using the seeded
   PRNG, like everything else (Principle I).
 - A simple per-player economy MAY exist: money is earned in the simulation (e.g. picking up what
-  a killed monster drops) and spent in a buy menu on weapons. Money and owned weapons are part
-  of the player's simulation state, reset on rejoin like score. Purchases are inputs that the
-  server validates (Principle II).
+  a killed monster drops, or taking a killed player's wallet) and spent in a buy menu on weapons
+  and consumables (e.g. health potions). Money and owned items are part of the player's
+  simulation state, reset on rejoin like score. Purchases are inputs that the server validates
+  (Principle II).
+- Players MAY have armor, MAY regenerate health, and the map MAY contain pickups (e.g. armor).
+  All of it is simulation state decided inside `step` (Principle I).
 - Rounds, bomb or other objectives, teams, and multiple rooms are OUT OF SCOPE unless this
   constitution is amended.
 - HUD, fonts, menus, and audio SHOULD match the same era; no modern post-processing effects.
@@ -243,4 +245,4 @@ Constitution Check checklist (copy into every plan, answer yes/no):
 7. Deployment rules kept (single port, `/healthz`, pings, one replica, `SIGTERM`)?
 8. Security limits and structured logging covered for any new message types?
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
+**Version**: 1.2.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
