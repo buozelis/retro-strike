@@ -49,6 +49,8 @@ const BROADCAST = new Set<number>([
   EventKind.Shutdown,
   EventKind.Gift,
   EventKind.Powerup,
+  EventKind.MultiKill,
+  EventKind.FirstBlood,
 ]);
 
 /**

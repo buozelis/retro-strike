@@ -84,6 +84,8 @@ export const HEADSHOT_MULTIPLIER = 2;
 export const SHUTDOWN_MIN_STREAK = 3;
 export const STREAK_BOUNTY_PER_KILL = 50;
 export const MAX_STREAK_BOUNTY = 500;
+/** Kills each within 4 s of the previous one chain into DOUBLE KILL … MONSTER KILL. */
+export const MULTI_KILL_WINDOW_TICKS = 120;
 export const MAX_POWERUPS = 8;
 export const POWERUP_RESPAWN_TICKS = 900;
 export const POWERUP_DURATION_TICKS = 300;

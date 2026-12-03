@@ -39,6 +39,8 @@ export function addPlayer(state: MatchState, name: string): PlayerState | null {
     nextThrowTick: state.tick,
     protectedUntilTick: state.tick + SPAWN_PROTECTION_TICKS,
     streak: 0,
+    multiKill: 0,
+    lastKillTick: 0,
     damageBoostUntilTick: 0,
     speedBoostUntilTick: 0,
   };

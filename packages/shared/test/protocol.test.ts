@@ -56,6 +56,8 @@ const player: PlayerState = {
   nextThrowTick: 0,
   protectedUntilTick: 200,
   streak: 4,
+  multiKill: 0,
+  lastKillTick: 0,
   damageBoostUntilTick: 0,
   speedBoostUntilTick: 120,
 };

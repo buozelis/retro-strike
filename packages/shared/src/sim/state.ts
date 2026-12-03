@@ -30,6 +30,9 @@ export interface PlayerState {
   protectedUntilTick: number;
   /** Player kills since the last death. */
   streak: number;
+  /** Player kills in the current multi-kill chain, and the tick of the last one. */
+  multiKill: number;
+  lastKillTick: number;
   /** Power-up effects are active while `tick < …UntilTick`. */
   damageBoostUntilTick: number;
   speedBoostUntilTick: number;
@@ -105,6 +108,8 @@ export const EventKind = {
   Streak: 11,
   Shutdown: 12,
   Powerup: 13,
+  MultiKill: 14,
+  FirstBlood: 15,
 } as const;
 export type EventKind = (typeof EventKind)[keyof typeof EventKind];
 
@@ -115,6 +120,8 @@ export type EventKind = (typeof EventKind)[keyof typeof EventKind];
  * gift: a=player, b=shop item granted. headshot: a=attacker, b=victim (alongside the hit).
  * streak: a=player, value=streak length, on reaching a STREAK_NAMES length.
  * shutdown: a=killer, b=victim, value=bounty/10. powerup: a=player, b=power-up index, value=kind.
+ * multikill: a=player, value=chain length (2+), on every kill that extends a chain.
+ * firstblood: a=killer, b=victim, the first player kill since the server was last empty.
  * Ids ≥ MONSTER_ID_BASE are monsters.
  */
 export interface MatchEvent {
@@ -156,6 +163,8 @@ export interface MatchState {
   /** Live grenades, oldest first. */
   grenades: GrenadeState[];
   nextGrenadeId: number;
+  /** False until the first player kill; reset when the last player leaves. */
+  firstBloodDone: boolean;
   /** Events produced by the most recent step only. */
   events: MatchEvent[];
   /** Static map data; not part of the evolving state. */
@@ -177,6 +186,7 @@ export function createMatch(map: MapDef, seed: number): MatchState {
     powerups: map.powerupSpawns.map((p) => ({ x: p.x, y: p.y, kind: p.kind as PowerupKind, availableAtTick: 0 })),
     grenades: [],
     nextGrenadeId: 1,
+    firstBloodDone: false,
     events: [],
     map,
   };
@@ -190,11 +200,25 @@ export function isMonsterId(id: number): boolean {
   return id >= MONSTER_ID_BASE;
 }
 
-/** Announcer text for streak lengths that get announced. */
+/** Announcer text for streak lengths (player kills without dying) that get announced. */
 export const STREAK_NAMES: Readonly<Record<number, string>> = {
-  2: "DOUBLE KILL",
   3: "KILLING SPREE",
   5: "RAMPAGE",
-  7: "UNSTOPPABLE",
-  10: "GODLIKE",
+  7: "DOMINATING",
+  10: "UNSTOPPABLE",
+  15: "GODLIKE",
 };
+
+/** Announcer text for multi-kills: player kills each within MULTI_KILL_WINDOW_TICKS of the last. */
+export const MULTI_KILL_NAMES: Readonly<Record<number, string>> = {
+  2: "DOUBLE KILL",
+  3: "MULTI KILL",
+  4: "MEGA KILL",
+  5: "ULTRA KILL",
+  6: "MONSTER KILL",
+};
+
+/** Name for a multi-kill count; 6 and above are all MONSTER KILL. */
+export function multiKillName(count: number): string {
+  return MULTI_KILL_NAMES[Math.min(count, 6)] ?? "";
+}
